@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v1.9.3</title>
+<title>猫人生スロット ANKI v2.1</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -435,6 +435,12 @@
   .rv-info { background: rgba(59,130,246,0.1); border: 1px solid #1e3a8a; color: #bfdbfe; border-radius: 8px; padding: 6px 8px; font-size: 12px; margin-top: 6px; }
   .rv-btns { display: flex; gap: 6px; position: sticky; bottom: -12px; background: #111827; padding: 8px 0; margin-top: 8px; }
   .rv-btns button { flex: 1; margin: 0; }
+  .btn-ok { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+  /* --- v1.9 同期 --- */
+  #btn-cloud { background: none; border: 1px solid #293650; color: #cbd5e1; border-radius: 6px; font-size: 10px; padding: 1px 5px; cursor: pointer; margin-left: auto; margin-right: 4px; }
+  #btn-cloud[data-st="need"] { border-color: #f59e0b; color: #fde68a; }
+  #btn-cloud[data-st="dirty"] { border-color: #3b82f6; }
+  #btn-cloud[data-st="ok"] { border-color: #166534; color: #86efac; }
   #btn-tags { background: linear-gradient(180deg, #7c3aed, #5b21b6); color: #fff; border: 1px solid #a78bfa; border-radius: 9px; font-size: 13px; font-weight: 800; padding: 4px 10px; cursor: pointer; max-width: 128px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 400px) { .h-btns { gap: 3px; } .icon-btn { width: 25px; height: 27px; font-size: 12px; } .badge-total { font-size: 13px !important; padding: 2px 7px !important; } #btn-tags { font-size: 12px; padding: 4px 8px; max-width: 104px; } }
   @media (max-width: 380px) { .h-left > span:first-child { display: none; } #btn-tags { max-width: 86px; } .icon-btn { width: 24px; } }
@@ -453,12 +459,6 @@
   .tf-row input { width: auto !important; }
   .tf-row small { color: var(--muted); margin-left: auto; }
   .tf-sub { padding: 0 0 4px 22px; }
-  .btn-ok { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; }
-  /* --- v1.9 同期 --- */
-  #btn-cloud { background: none; border: 1px solid #293650; color: #cbd5e1; border-radius: 6px; font-size: 10px; padding: 1px 5px; cursor: pointer; margin-left: auto; margin-right: 4px; }
-  #btn-cloud[data-st="need"] { border-color: #f59e0b; color: #fde68a; }
-  #btn-cloud[data-st="dirty"] { border-color: #3b82f6; }
-  #btn-cloud[data-st="ok"] { border-color: #166534; color: #86efac; }
 </style>
 </head>
 <body>
@@ -600,11 +600,11 @@
         <div style="margin-top:10px;font-size:12px;">新規カードの順番
           <select id="set-order"><option value="rateLow">正答率が低い順</option><option value="rateHigh">正答率が高い順</option><option value="book">本の順</option></select>
         </div>
+        <div style="margin-top:10px;"><button class="btn-sub" id="btn-tags2" style="width:100%">🏷 範囲（科目・章）で絞り込む</button></div>
         <div style="margin-top:8px;font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
           <label style="display:inline;margin:0;color:#e5e7eb;"><input type="checkbox" id="rf-on" style="width:auto;"> 正答率で絞り込む</label>
           <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
         </div>
- <div style="margin-top:10px;"><button class="btn-sub" id="btn-tags2" style="width:100%">🏷 範囲（科目・章）で絞り込む</button></div>
         <div id="storage-info" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
       </div>
       <hr style="border-color:#1f2937;margin:12px 0;">
@@ -719,7 +719,7 @@
 </div>
 
 <script>
-(() => {
+(async () => {
   const STORAGE_KEY = 'cat_life_anki_fsrs_v1';
   const DAY_START_HOUR = 4; // 学習日の区切り（午前4時・端末のローカル時刻）
   const STATS_DEF = [
@@ -794,6 +794,82 @@
     }
   }
 
+  // =================== v2.0 保存先：IndexedDB ===================
+  // 学習データは IndexedDB（DB名 cat_life_anki / 箱 kv / キー main）に {at, raw} で保存。
+  // 使えない端末では、今までどおり localStorage に保存する。
+  const IDB = (() => {
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise((res, rej) => {
+        if (!window.indexedDB) { rej(new Error('IndexedDBなし')); return; }
+        const rq = indexedDB.open('cat_life_anki', 1);
+        rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('kv')) rq.result.createObjectStore('kv'); };
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+        rq.onblocked = () => rej(new Error('blocked'));
+      });
+      dbp.catch(() => { dbp = null; });
+      return dbp;
+    }
+    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction('kv', mode), r = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(r ? r.result : undefined);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('abort'));
+    }));
+    return {
+      get: k => tx('readonly', st => st.get(k)),
+      set: (k, v) => tx('readwrite', st => st.put(v, k)),
+      del: k => tx('readwrite', st => st.delete(k)),
+      keys: () => tx('readonly', st => st.getAllKeys())
+    };
+  })();
+  const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  let STORE = 'ls', BOOT_RAW = null, BOOT_NOTE = '';
+  let idbBusy = false, idbNext = null, restoring = false;
+  async function bootStorage() {
+    let ls = null, lsAt = 0;
+    try { ls = localStorage.getItem(STORAGE_KEY); lsAt = Number(localStorage.getItem(STORAGE_KEY + '_at')) || 0; } catch (_) {}
+    try {
+      const v = await withTimeout(IDB.get('main'), 5000);
+      STORE = 'idb';
+      // 新しい方を使う（前回IndexedDBが使えずlocalStorageに保存した場合など）
+      const useLs = ls && (!v || lsAt > (v.at || 0));
+      BOOT_RAW = useLs ? ls : v.raw;
+      if (ls) {
+        if (useLs) {
+          const rec = { at: Date.now(), raw: ls };
+          await withTimeout(IDB.set('main', rec), 15000);
+          const back = await withTimeout(IDB.get('main'), 5000);
+          if (!back || back.raw !== ls) throw new Error('書き込み確認に失敗');
+          BOOT_NOTE = v ? 'recovered' : 'migrated';
+        }
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '_at'); } catch (_) {}
+      }
+    } catch (e) {
+      STORE = 'ls'; BOOT_RAW = ls; BOOT_NOTE = 'fallback:' + (e && e.message || e);
+    }
+    try { if (STORE === 'idb' && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+  }
+  function queueIdb(rec) {
+    if (restoring) return;
+    idbNext = rec;
+    if (idbBusy) return;
+    idbBusy = true;
+    (async () => {
+      while (idbNext) {
+        const v = idbNext; idbNext = null;
+        try { await IDB.set('main', v); }
+        catch (e) {
+          if (!saveWarned) { saveWarned = true; toast('⚠️ 保存に失敗しました（端末の空き容量不足の可能性）。📤書き出しでバックアップを取ってください'); }
+        }
+      }
+      idbBusy = false;
+    })();
+  }
+  await bootStorage();
+
   // --- State ---
   let state = loadState();
   let currentCard = null;
@@ -829,7 +905,7 @@
     return {
       settings: {
         retention: 0.90,
-        newCap: 20,
+        newCap: 80,
         lSteps: [1, 10],
         rSteps: [10],
         maxInterval: 36500,
@@ -885,15 +961,14 @@
     };
   }
   function loadState() {
-    let raw = null;
-    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* storage disabled */ }
+    const raw = BOOT_RAW;
     if (!raw) return defaultState();
     try {
       const s = JSON.parse(raw);
       const d = defaultState();
       const m = {
         ...d, ...s,
-        settings: { ...d.settings, ...s.settings, pace: { ...d.settings.pace, ...((s.settings || {}).pace || {}) }, rateFilter: { ...d.settings.rateFilter, ...((s.settings || {}).rateFilter || {}) }, tagFilter: { ...d.settings.tagFilter, ...((s.settings || {}).tagFilter || {}) } },
+        settings: { ...d.settings, ...s.settings, pace: { ...d.settings.pace, ...((s.settings || {}).pace || {}) }, rateFilter: { ...d.settings.rateFilter, ...((s.settings || {}).rateFilter || {}) }, tagFilter: normTF((s.settings || {}).tagFilter) },
         stats: { ...d.stats, ...s.stats },
         life: { ...d.life, ...s.life },
         zukan: Array.isArray(s.zukan) ? s.zukan : [],
@@ -906,10 +981,13 @@
       };
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
       if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.doneToday = 0; m.stats.planToday = 0; m.stats.lastDay = todayStr(); }
-      if (!m.life.perAge) m.life.perAge = 1;   // v1.7以前の猫は1枚で1歳
+      if (!m.life.perAge) m.life.perAge = 1;
+      if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
-      try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+      const ck = 'corrupt_' + Date.now();
+      if (STORE === 'idb') IDB.set(ck, raw).catch(() => {});
+      else { try { localStorage.setItem(STORAGE_KEY + '_' + ck, raw); } catch (_) {} }
       setTimeout(() => toast('⚠️ 保存データを読めず初期化しました（破損データは別キーに退避済み）'), 300);
       return defaultState();
     }
@@ -917,7 +995,9 @@
   function saveState(quiet) {
     try {
       state.v = 2;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const raw = JSON.stringify(state);
+      if (STORE === 'idb') queueIdb({ at: Date.now(), raw });
+      else { localStorage.setItem(STORAGE_KEY, raw); localStorage.setItem(STORAGE_KEY + '_at', String(Date.now())); }
       if (!quiet && Sync) Sync.markDirty();
       return true;
     } catch (e) {
@@ -1037,19 +1117,25 @@
     if (!state.stats.planToday) state.stats.planToday = estimatePlan();
   }
   // --- v1.8 成長ペース：今日の予定回答数 ÷ (12歳×匹数) ＝ 1歳に必要な回答数 ---
+  // --- v2.1 範囲（タグ）で絞り込む：選んだ章の問題だけを出す（復習も含む）。手入力カードとタグのない問題は常に出す ---
+  function tagKey(t) { return `${t['大科目'] || ''}｜${t['中科目'] || ''}｜${t['小科目'] || ''}`; }
+  const hasTag = t => !!t && !!(t['中科目'] || t['小科目']);
+  function normTF(f) {                     // v2.0 は「1つの分野」の文字列で保存していた
+    if (typeof f === 'string') return { on: !!f, sel: f ? [f] : [] };
+    if (!f || typeof f !== 'object') return { on: false, sel: [] };
+    return { on: !!f.on, sel: Array.isArray(f.sel) ? f.sel : [] };
+  }
+  function tagOk(c) {
+    const f = state.settings.tagFilter;
+    if (!f || !f.on || !c.src) return true;
+    const hit = pmap().get(c.src.b + ':' + c.src.p);
+    if (!hit || !hasTag(hit.p.tags)) return true;
+    return f.sel.includes(tagKey(hit.p.tags));
+  }
   function rateOk(c) {
     const f = state.settings.rateFilter;
     if (!f || !f.on || c.rate == null) return true;
     return c.rate >= (f.min ?? 0) && c.rate <= (f.max ?? 100);
-  }
-  // --- v1.9.2 範囲（タグ）で絞り込む：選んだ小科目の問題だけを出す。手入力カードは常に出す ---
-  const tagKey = t => (t['大科目'] || '') + '｜' + (t['中科目'] || '') + '｜' + (t['小科目'] || '');
-  function tagOk(c) {
-    const f = state.settings.tagFilter;
-    if (!f || !f.on || !c.src) return true;
-    const r = pmap().get(c.src.b + ':' + c.src.p);
-    if (!r || !r.p.tags) return true;
-    return f.sel.includes(tagKey(r.p.tags));
   }
   function estimatePlan() {
     const end = nextDayStart();
@@ -1067,6 +1153,17 @@
       const plan = state.stats.planToday || estimatePlan();
       return Math.max(1, Math.min(50, Math.round(plan / (12 * Math.max(1, p.cats || 3)))));
     } catch (e) { return 1; }     // 起動直後（stateの準備前）
+  }
+  function celebrateIfDone() {
+    if (!state.stats.doneToday || state.stats.celebratedDay === todayStr()) return;
+    state.stats.celebratedDay = todayStr(); saveState(true);
+    const today = new Date().toLocaleDateString('ja-JP');
+    const cats = state.zukan.filter(z => z.date === today).reverse();
+    const box = document.getElementById('celebrate-cats');
+    box.innerHTML = cats.length
+      ? cats.map((z, i) => `<div class="cpop" style="animation-delay:${(i * 0.18).toFixed(2)}s"><div style="font-size:44px;">🐱</div><div style="font-size:11px;color:#fde68a;max-width:110px;">${esc(z.title)}</div></div>`).join('')
+      : `<div style="font-size:13px;color:#e5e7eb;">今日は猫が育ちきりませんでした。今の猫は${state.life.age}歳。明日もいこう！</div>`;
+    document.getElementById('celebrate').style.display = 'flex';
   }
   function pickNextCard() {
     rollDay();
@@ -1704,6 +1801,7 @@
 
     box.classList.remove('book-card');
     if (!currentCard) {
+      celebrateIfDone();
       if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
@@ -1913,9 +2011,12 @@
     renderCardList();
   };
 
-  document.getElementById('btn-export').onclick = () => {
+  document.getElementById('btn-export').onclick = async () => {
     const corrupt = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); } } catch (_) {}
+    if (STORE === 'idb') {
+      try { for (const k of await IDB.keys()) if (String(k).startsWith('corrupt_')) corrupt[k] = await IDB.get(k); } catch (_) {}
+    }
     const blob = new Blob([JSON.stringify({ ...state, _corrupt: corrupt })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `cat-anki-backup-${dayKey()}.json`;
@@ -1925,17 +2026,26 @@
   document.getElementById('btn-import-json').onclick = () => document.getElementById('in-json').click();
   document.getElementById('in-json').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(txt => {
+    f.text().then(async txt => {
       let s; try { s = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
       if (!Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
       if (!confirm(`カード${s.cards.length}枚・図鑑${(s.zukan || []).length}件で、現在のデータを上書きします。よろしいですか？`)) return;
       delete s._corrupt;
       s.meta = { lifeAt: Date.now(), settingsAt: Date.now() };   // 同期のとき、復元した猫生・設定を優先
       try {
-        localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || '');
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        const prev = JSON.stringify(state), raw = JSON.stringify(s);
+        if (STORE === 'idb') {
+          restoring = true;
+          while (idbBusy) await new Promise(r => setTimeout(r, 50));
+          await IDB.set('before_restore', { at: Date.now(), raw: prev });
+          await IDB.set('main', { at: Date.now(), raw });
+        } else {
+          localStorage.setItem(STORAGE_KEY + '_before_restore', prev);
+          localStorage.setItem(STORAGE_KEY, raw);
+          localStorage.setItem(STORAGE_KEY + '_at', String(Date.now()));
+        }
         location.reload();
-      } catch (_) { toast('復元に失敗しました（容量不足の可能性）'); }
+      } catch (_) { restoring = false; toast('復元に失敗しました（容量不足の可能性）'); }
     });
   };
 
@@ -2009,7 +2119,15 @@
   }
   function storageInfo() {
     let len = 0; try { len = JSON.stringify(state).length; } catch (_) {}
-    return `保存データ 約${(len * 2 / 1048576).toFixed(1)}MB（ブラウザの上限は端末により約5MB。超えそうならバックアップを取ってください）`;
+    const mb = (len * 2 / 1048576).toFixed(1);
+    if (STORE !== 'idb') return `保存先：localStorage（IndexedDBが使えないため）｜データ 約${mb}MB（上限は約5MB。超えそうならバックアップを取ってください）`;
+    const el = document.getElementById('storage-info');
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => {
+      if (!e || !e.quota || !el) return;
+      const q = e.quota >= 1073741824 ? (e.quota / 1073741824).toFixed(1) + 'GB' : Math.round(e.quota / 1048576) + 'MB';
+      el.textContent = `保存先：IndexedDB｜データ 約${mb}MB／この端末で使える量 約${q}`;
+    }).catch(() => {});
+    return `保存先：IndexedDB｜データ 約${mb}MB（5MBの上限はなくなりました）`;
   }
   function renderBooks() {
     const el = document.getElementById('book-list');
@@ -2034,11 +2152,11 @@
     const cnt = new Map();
     state.cards.forEach(c => {
       if (!c.src || c.suspended) return;
-      const r = pmap().get(c.src.b + ':' + c.src.p); if (!r || !r.p.tags) return;
+      const r = pmap().get(c.src.b + ':' + c.src.p); if (!r || !hasTag(r.p.tags)) return;
       const k = tagKey(r.p.tags); cnt.set(k, (cnt.get(k) || 0) + 1);
     });
     state.books.forEach(bk => bk.problems.forEach(p => {
-      if (!p.tags) return;
+      if (!hasTag(p.tags)) return;
       const t = p.tags, big = t['大科目'] || bk.subject, mid = t['中科目'] || '';
       if (!tree.has(big)) tree.set(big, new Map());
       const m = tree.get(big); if (!m.has(mid)) m.set(mid, []);
@@ -2080,7 +2198,7 @@
     tfOpen = [...document.querySelectorAll('#tf-tree details')].filter(d => d.open).map(d => d.dataset.g);
   }, true);
   document.getElementById('tf-on').onchange = e => { state.settings.tagFilter.on = e.target.checked; tagChanged(); };
-  function allTagKeys() { const a = new Set(); state.books.forEach(bk => bk.problems.forEach(p => { if (p.tags) a.add(tagKey(p.tags)); })); return [...a]; }
+  function allTagKeys() { const a = new Set(); state.books.forEach(bk => bk.problems.forEach(p => { if (hasTag(p.tags)) a.add(tagKey(p.tags)); })); return [...a]; }
   function paintTagBtn() {
     const b = document.getElementById('btn-tags'), f = state.settings.tagFilter;
     const on = f.on && f.sel.length;
@@ -2143,11 +2261,11 @@
       const prev = old && old.problems.find(x => x.id === p.id);
       if (prev && prev.verified) { kept++; return prev; }     // 確認済みの問題（自分で直した内容）は残す
       return {
-        id: p.id, no: p.no, year: p.year || '', part: p.part || '', chapter: p.chapter || '', theme: p.theme || '',
+        id: p.id, no: p.no, year: p.year || '', part: p.part || '', chapter: p.chapter || '', theme: p.theme || '', tags: p.tags || {},
         points: p.points ?? null, rate: p.rate ?? null, type: p.type || 'other', stem: p.stem || '',
         choices: (p.choices || []).map(c => ({ label: c.label, text: c.text || '', judge: c.judge || null, expl: c.expl || '' })),
         combos: p.combos || {}, answer: p.answer || [], summary: p.summary || '', pages: p.pages || { q: null, a: [] },
-        issues: p.issues || [], verified: false, tags: p.tags || null
+        issues: p.issues || [], verified: false
       };
     });
     if (old && !confirm(`「${old.title}」はすでにあります。読み込み直しますか？（確認済みの${old.problems.filter(p => p.verified).length}問と、カードの学習履歴はそのまま残ります）`)) return;
@@ -2593,6 +2711,9 @@
   })();
   paintTagBtn();
   drawCat(0); requestAnimationFrame(walkLoop);
+  if (BOOT_NOTE === 'migrated') setTimeout(() => toast('📦 データをIndexedDBに移しました。保存容量の上限が大きくなりました'), 600);
+  else if (BOOT_NOTE === 'recovered') setTimeout(() => toast('📦 前回localStorageに保存した分をIndexedDBに移しました'), 600);
+  else if (BOOT_NOTE.startsWith('fallback')) setTimeout(() => toast('⚠️ IndexedDBが使えないため、今までどおりlocalStorageに保存します'), 600);
   Sync.boot();
   scheduleRank(); // 順位表は初回描画後に作成（ペースごとにキャッシュ）
   setInterval(() => { if (!currentCard && !document.querySelector('.modal-bg.open')) renderCard(); }, 30000); // 学習中カードの期限到来を拾う
@@ -2600,5 +2721,11 @@
   if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
 })();
 </script>
+<style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
+<div id="celebrate" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
+  <div style="font-size:20px;color:#fde68a;margin-bottom:14px;">🎉 今日の目標達成！</div>
+  <div id="celebrate-cats" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:95vw;"></div>
+  <div style="font-size:12px;color:#9ca3af;margin-top:16px;">タップで閉じる</div>
+</div>
 </body>
 </html>
