@@ -407,6 +407,34 @@
   .pc-sub { font-size: 14px; color: #fde68a; font-weight: 800; margin-top: 6px; }
   @keyframes pcFade { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes pcPop { 0% { transform: scale(3) rotate(-10deg); } 12% { transform: scale(1) rotate(-4deg); } 18% { transform: scale(1.12) rotate(-4deg); } 26%, 100% { transform: scale(1) rotate(-4deg); } }
+  /* --- v1.8 問題集・確認画面 --- */
+  .card-box.book-card { justify-content: flex-start; }
+  .card-box.book-card .card-q, .card-box.book-card .card-a { text-align: left; font-size: 14px; font-weight: 500; }
+  .card-box.book-card .card-q { font-weight: 600; }
+  .cs-pace { font-size: 10px; color: #fde68a; margin-left: 4px; }
+  .book-item { border: 1px solid #26324d; border-radius: 8px; padding: 8px; margin-top: 6px; font-size: 12px; }
+  .book-item b { font-size: 13px; }
+  .book-item .row { display: flex; gap: 6px; margin-top: 6px; }
+  .mini { width: 70px !important; display: inline-block !important; }
+  select { background: #090c14; border: 1px solid #334155; color: #fff; border-radius: 8px; padding: 6px; font-size: 13px; }
+  #modal-review .modal { max-width: 760px; height: 92dvh; max-height: 92dvh; }
+  .rv-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .rv-count { font-size: 11px; color: var(--muted); }
+  .rv-row { padding: 7px 4px; border-bottom: 1px solid #1f2937; cursor: pointer; font-size: 12px; }
+  .rv-row:hover { background: #172033; }
+  .rv-iss { color: #fca5a5; font-size: 11px; }
+  .rv-ok { color: #86efac; }
+  .rv-ed label { display: block; font-size: 11px; color: var(--muted); margin: 8px 0 2px; }
+  .rv-ed input, .rv-ed textarea { width: 100%; background: #090c14; border: 1px solid #334155; color: #fff; border-radius: 8px; padding: 7px; font-size: 13px; font-family: inherit; user-select: text; }
+  .rv-ed textarea { resize: vertical; line-height: 1.45; }
+  .rv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rv-choice { border: 1px solid #26324d; border-radius: 8px; padding: 8px; margin-top: 8px; }
+  .rv-choice.j-o { border-color: #166534; } .rv-choice.j-x { border-color: #991b1b; }
+  .rv-warn { background: rgba(239,68,68,0.12); border: 1px solid #7f1d1d; color: #fca5a5; border-radius: 8px; padding: 6px 8px; font-size: 12px; margin-top: 6px; }
+  .rv-info { background: rgba(59,130,246,0.1); border: 1px solid #1e3a8a; color: #bfdbfe; border-radius: 8px; padding: 6px 8px; font-size: 12px; margin-top: 6px; }
+  .rv-btns { display: flex; gap: 6px; position: sticky; bottom: -12px; background: #111827; padding: 8px 0; margin-top: 8px; }
+  .rv-btns button { flex: 1; margin: 0; }
+  .btn-ok { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -435,7 +463,7 @@
   <!-- Middle: Cat Stage -->
   <section id="cat-strip">
     <div id="cat-bg"></div>
-    <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
+    <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-pace" id="cat-pace"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
     <div class="event-ticker" id="event-ticker">🐣 新しい猫が生まれた！</div>
     <div class="cs-ground"><div class="age-bar" id="age-bar"></div></div>
     <div id="cat-walker"><canvas id="cat-sprite" width="24" height="14"></canvas></div>
@@ -485,7 +513,7 @@
   <div class="modal">
     <div class="modal-h"><span>📊 確率と設定仕様</span><button class="close-btn" data-close>閉じる</button></div>
     <div class="modal-b">
-      <p style="color:var(--muted);font-size:12px;">同い年の猫41,000匹の1匹として12回スロットを回します。上位0.30%（123位以内）で伝説の招き猫（黒虹枠）。</p>
+      <p style="color:var(--muted);font-size:12px;">同い年の猫41,000匹の1匹として育ちます。答えるたびにスロットが回り、決まった枚数（成長ペース）ごとに1歳。12歳で一生が終わります。順位は同じペースで育てた41,000匹と比べます。上位0.30%（123位以内）で伝説の招き猫（黒虹枠）。</p>
       <table>
         <thead><tr><th>色</th><th>伸び</th><th>基本確率</th></tr></thead>
         <tbody>
@@ -541,6 +569,20 @@
       <div id="deck-count-info" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
+        <label>📖 問題集（PDFから作ったJSON）を読み込む</label>
+        <input type="file" id="in-book" accept=".json,application/json">
+        <div id="book-list"></div>
+        <div style="margin-top:10px;font-size:12px;">新規カードの順番
+          <select id="set-order"><option value="rateLow">正答率が低い順</option><option value="rateHigh">正答率が高い順</option><option value="book">本の順</option></select>
+        </div>
+        <div style="margin-top:8px;font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+          <label style="display:inline;margin:0;color:#e5e7eb;"><input type="checkbox" id="rf-on" style="width:auto;"> 正答率で絞り込む</label>
+          <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
+        </div>
+        <div id="storage-info" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
+      </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
         <label>バックアップ（全カード・学習履歴・設定・猫生・図鑑）</label>
         <div style="display:flex;gap:6px;"><button class="btn-sub" id="btn-export" style="flex:1">📤 書き出し</button><button class="btn-sub" id="btn-import-json" style="flex:1">📥 復元</button></div>
         <input type="file" id="in-json" accept=".json,application/json" style="display:none">
@@ -581,10 +623,28 @@
         <label>最大間隔（日・デフォルト36500日＝100年）</label>
         <input type="number" id="set-maxivl" min="30" max="36500">
       </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
+        <label>🐱 猫の成長ペース</label>
+        <select id="set-pace-mode"><option value="auto">自動：1日の学習量で猫を育てる</option><option value="fixed">固定：決まった枚数で1歳</option></select>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;">
+          <span>1日に</span><input type="number" id="set-pace-cats" class="mini" min="1" max="20"><span>匹</span>
+          <span style="margin-left:10px;">固定：</span><input type="number" id="set-pace-fixed" class="mini" min="1" max="50"><span>枚で1歳</span>
+        </div>
+        <div id="pace-info" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      </div>
       <button class="btn-primary" id="btn-save-fsrs">設定を保存（既存期限は再スケジュールしない）</button>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div id="fsrs-health" style="font-size:12px;color:var(--muted);"></div>
     </div>
+  </div>
+</div>
+
+<!-- Modal: Review (v1.8) -->
+<div class="modal-bg" id="modal-review">
+  <div class="modal">
+    <div class="modal-h"><span id="rv-title">📖 確認画面</span><button class="close-btn" id="rv-close">閉じる</button></div>
+    <div class="modal-b" id="rv-body"></div>
   </div>
 </div>
 
@@ -694,10 +754,11 @@
   let demoForce = null;
   let undoStack = [];
   let lastRatedId = null;
+  let lastSib = null;
   let saveWarned = false;
-  let shown = { stats: [0, 0, 0, 0, 0], age: 0, rush: false }; // 画面に見せている猫の状態（演出が終わるまで確定値を隠す）
+  let shown = { stats: [0, 0, 0, 0, 0], age: 0, rush: false, spins: 0, yearGain: 0 }; // 画面に見せている猫の状態（演出が終わるまで確定値を隠す）
   function syncShown() {
-    shown = { stats: [...state.life.stats], age: state.life.age, rush: state.life.rush };
+    shown = { stats: [...state.life.stats], age: state.life.age, rush: state.life.rush, spins: state.life.spins || 0, yearGain: state.life.yearGain || 0 };
   }
   syncShown();
 
@@ -720,9 +781,13 @@
         newCap: 20,
         lSteps: [1, 10],
         rSteps: [10],
-        maxInterval: 36500
+        maxInterval: 36500,
+        pace: { mode: 'auto', cats: 3, fixed: 3 },
+        newOrder: 'rateLow',
+        rateFilter: { on: false, min: 0, max: 100 }
       },
-      stats: { totalReviews: 0, againCount: 0, hardCount: 0, newToday: 0, lastDay: todayStr() },
+      stats: { totalReviews: 0, againCount: 0, hardCount: 0, newToday: 0, doneToday: 0, planToday: 0, lastDay: todayStr() },
+      books: [],
       life: createNewLife(1),
       zukan: [],
       revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
@@ -761,7 +826,8 @@
       rush: false, goldCount: 0, rainbowCount: 0,
       puchi, origin, home: origin === 'house', adoptAge: 2 + Math.floor(Math.random() * 4),
       coat: puchi ? 'puchi' : Math.floor(Math.random() * 7),
-      events: []
+      events: [],
+      perAge: computePerAge(), spins: 0, yearGain: 0, yearBest: null
     };
   }
   function loadState() {
@@ -773,16 +839,18 @@
       const d = defaultState();
       const m = {
         ...d, ...s,
-        settings: { ...d.settings, ...s.settings },
+        settings: { ...d.settings, ...s.settings, pace: { ...d.settings.pace, ...((s.settings || {}).pace || {}) }, rateFilter: { ...d.settings.rateFilter, ...((s.settings || {}).rateFilter || {}) } },
         stats: { ...d.stats, ...s.stats },
         life: { ...d.life, ...s.life },
         zukan: Array.isArray(s.zukan) ? s.zukan : [],
+        books: Array.isArray(s.books) ? s.books : [],
         cards: Array.isArray(s.cards) ? s.cards : d.cards,
         lockedPlan: s.lockedPlan || null,
         v: 2
       };
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
-      if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.lastDay = todayStr(); }
+      if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.doneToday = 0; m.stats.planToday = 0; m.stats.lastDay = todayStr(); }
+      if (!m.life.perAge) m.life.perAge = 1;   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
       try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
@@ -905,27 +973,61 @@
   }
 
   function rollDay() {
-    if (state.stats.lastDay !== todayStr()) { state.stats.newToday = 0; state.stats.lastDay = todayStr(); }
+    if (state.stats.lastDay !== todayStr()) {
+      state.stats.newToday = 0; state.stats.doneToday = 0; state.stats.lastDay = todayStr();
+      state.stats.planToday = estimatePlan();
+    }
+    if (!state.stats.planToday) state.stats.planToday = estimatePlan();
+  }
+  // --- v1.8 成長ペース：今日の予定回答数 ÷ (12歳×匹数) ＝ 1歳に必要な回答数 ---
+  function rateOk(c) {
+    const f = state.settings.rateFilter;
+    if (!f || !f.on || c.rate == null) return true;
+    return c.rate >= (f.min ?? 0) && c.rate <= (f.max ?? 100);
+  }
+  function estimatePlan() {
+    const end = nextDayStart();
+    const cs = state.cards.filter(c => !c.suspended);
+    const due = cs.filter(c => c.state !== 'new' && c.due < end).length;
+    const nw = cs.filter(c => c.state === 'new' && rateOk(c)).length;
+    const capLeft = Math.max(0, state.settings.newCap - state.stats.newToday);
+    const perNew = (state.settings.lSteps.length || 1) + 0.5;           // 新規1枚あたりの平均回答数（学習ステップ分）
+    return Math.round((state.stats.doneToday || 0) + due * 1.1 + Math.min(nw, capLeft) * perNew);
+  }
+  function computePerAge() {
+    try {
+      const p = state.settings.pace || { mode: 'auto', cats: 3, fixed: 3 };
+      if (p.mode === 'fixed') return Math.max(1, Math.min(50, Math.round(p.fixed) || 1));
+      const plan = state.stats.planToday || estimatePlan();
+      return Math.max(1, Math.min(50, Math.round(plan / (12 * Math.max(1, p.cats || 3)))));
+    } catch (e) { return 1; }     // 起動直後（stateの準備前）
   }
   function pickNextCard() {
     rollDay();
     const now = Date.now();
     const cards = state.cards.filter(c => !c.suspended);
     const dueCards = cards.filter(c => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due);
-    const newCards = cards.filter(c => c.state === 'new');
+    const ord = state.settings.newOrder || 'book';
+    const newCards = cards.filter(c => c.state === 'new' && rateOk(c));
+    if (ord !== 'book') newCards.sort((a, b) => {        // 正答率のないカード（手入力など）は先頭
+      const ra = a.rate == null ? -1 : a.rate, rb = b.rate == null ? -1 : b.rate;
+      return ord === 'rateLow' ? ra - rb : (rb === -1 ? 1 : ra === -1 ? -1 : rb - ra);
+    });
+    const notSib = c => !lastSib || !c.src || sibKey(c) !== lastSib;   // 同じ問題の肢を連続させない
     const canNew = state.stats.newToday < state.settings.newCap;
 
     document.getElementById('ui-queue').textContent =
       `復習待ち: ${dueCards.length} / 新規: ${newCards.length} (本日新規 ${state.stats.newToday}/${state.settings.newCap})`;
 
-    const due = dueCards.find(c => c.id !== lastRatedId) || dueCards[0];
+    const due = dueCards.find(c => c.id !== lastRatedId && notSib(c)) || dueCards.find(c => c.id !== lastRatedId) || dueCards[0];
     if (due) return due;
-    if (canNew && newCards.length > 0) return newCards[0];
+    if (canNew && newCards.length > 0) return newCards.find(notSib) || newCards[0];
     // 学習中カードのみ20分先まで前倒し（直前のカードは除く）。新規上限は絶対に超えない
     const ahead = cards.filter(c => (c.state === 'learning' || c.state === 'relearning')
       && c.due <= now + 20 * 60000 && c.id !== lastRatedId).sort((a, b) => a.due - b.due);
-    return ahead[0] || null;
+    return ahead.find(notSib) || ahead[0] || null;
   }
+  const sibKey = c => c.src ? c.src.b + ':' + c.src.p : null;
 
   // --- Slot Logic & Rendering ---
   function initSlotDOM() {
@@ -952,43 +1054,56 @@
   }
 
   // --- 順位：同じ抽選ロジックで41,000匹をシード固定で擬似生成し、同年齢の総合値と比較 ---
-  let RANK_TABLE = null;
+  const RANK_CACHE = {};
+  let RANK_TABLE = null;   // 今の猫のペース用
   function mulberry32(a) {
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  function buildRankTable() {
-    const rng = mulberry32(20261209), N = 41000;
+  function buildRankTable(per = 1) {
+    const rng = mulberry32(20261209 + (per - 1) * 7919), N = 41000;
     const tables = Array.from({ length: 13 }, () => new Int32Array(N));
     for (let n = 0; n < N; n++) {
       let r = rng() * 100, acc = 0, setting = 1;
       for (let i = 0; i < 6; i++) { acc += SETTING_WEIGHTS[i]; if (r < acc) { setting = i + 1; break; } }
       let rush = false, total = 0;
       for (let age = 1; age <= 12; age++) {
-        const freeze = rng() < 0.004;
-        const enter = !rush && !freeze && rng() < 0.08;
-        const stay = rush && rng() < 0.72;
-        const ctx = { setting, rush, rng };
-        const res = [];
-        for (let i = 0; i < 5; i++) res.push(rollTierForSlot(i, freeze ? 'rainbow' : null, ctx));
-        if (!freeze && rng() < 0.025) {
-          const g = res.findIndex(x => x.key === 'white');
-          if (g !== -1) res[g] = rollTierForSlot(g, rng() < 0.1 ? 'rainbow' : 'red', ctx);
+        for (let sp = 0; sp < per; sp++) {
+          const freeze = rng() < 0.004;
+          const enter = !rush && !freeze && rng() < 0.08;
+          const stay = rush && rng() < 0.72;
+          const ctx = { setting, rush, rng };
+          const res = [];
+          for (let i = 0; i < 5; i++) res.push(rollTierForSlot(i, freeze ? 'rainbow' : null, ctx));
+          if (!freeze && rng() < 0.025) {
+            const g = res.findIndex(x => x.key === 'white');
+            if (g !== -1) res[g] = rollTierForSlot(g, rng() < 0.1 ? 'rainbow' : 'red', ctx);
+          }
+          for (const x of res) total += x.val;
+          rush = enter || stay;
         }
-        for (const x of res) total += x.val;
-        rush = enter || stay;
         tables[age][n] = total;
       }
     }
     tables.forEach(t => t.sort());
     return tables;
   }
+  function rankTableFor(per) {
+    if (!RANK_CACHE[per]) RANK_CACHE[per] = buildRankTable(per);
+    return RANK_CACHE[per];
+  }
   function estimateRank(total, age, force = false) {
     if (!age) return '---';
-    if (!RANK_TABLE) { if (!force) return '…'; RANK_TABLE = buildRankTable(); }
-    const t = RANK_TABLE[Math.min(12, age)];
+    const per = state.life.perAge || 1;
+    if (!RANK_CACHE[per]) { if (!force) { scheduleRank(); return '…'; } }
+    const t = rankTableFor(per)[Math.min(12, age)];
     let lo = 0, hi = t.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] <= total) lo = m + 1; else hi = m; }
     return Math.min(41000, t.length - lo + 1).toLocaleString();
+  }
+  let rankPending = false;
+  function scheduleRank() {
+    if (rankPending) return; rankPending = true;
+    setTimeout(() => { rankTableFor(state.life.perAge || 1); rankPending = false; updateLifeHeader(); }, 80);
   }
   function erf(x) {
     const sign = x >= 0 ? 1 : -1;
@@ -1004,7 +1119,9 @@
     document.getElementById('ui-age').textContent = `${shown.age} / 12歳`;
     document.getElementById('ui-total').textContent = `総合 ${total}`;
     document.getElementById('ui-life-info').textContent =
-      `第${state.life.num}生 ／ 41,000匹中 ${estimateRank(total, shown.age)}位`;
+      `第${state.life.num}生 ／ 41,000匹中 ${estimateRank(total - (shown.yearGain || 0), shown.age)}位`;
+    const per = state.life.perAge || 1;
+    document.getElementById('cat-pace').textContent = per > 1 ? `${shown.spins}/${per}` : '';
     document.getElementById('slot-area').classList.toggle('rush-mode', shown.rush);
     renderCatPanel();
     shown.stats.forEach((v, i) => {
@@ -1091,13 +1208,24 @@
 
   function applyPlan(plan) {
     const life = state.life;
+    const per = life.perAge || 1;
     plan.results.forEach((r, i) => {
       life.stats[i] += r.val;
+      life.yearGain = (life.yearGain || 0) + r.val;
       if (r.key === 'gold') life.goldCount++;
       if (r.key === 'rainbow') life.rainbowCount++;
     });
-    life.age += 1;
-    (life.events = life.events || []).push(plan.event = makeEvent(plan, life.age));
+    const ev = makeEvent(plan, life.age + 1);
+    const yb = life.yearBest;
+    if (!yb || tierIdx(ev.k) > tierIdx(yb.k) || (ev.k === yb.k && ev.v > yb.v) || plan.isFreeze) life.yearBest = ev;
+    life.spins = (life.spins || 0) + 1;
+    plan.event = { ...ev, partial: true };
+    plan.agedUp = false;
+    if (life.spins < per) { life.rush = plan.willRush; return; }
+    life.age += 1; life.spins = 0; life.yearGain = 0;
+    const yev = { ...life.yearBest, a: life.age }; life.yearBest = null;
+    (life.events = life.events || []).push(plan.event = yev);
+    plan.agedUp = true;
     if (life.origin === 'stray' && !life.home && (life.age === life.adoptAge || life.age === life.adoptAge + 3)) {
       const p = Math.min(0.75, 0.25 + life.stats[2] * 0.01);          // 甘えが高いほど拾われやすい
       if ((plan.adoptRoll ?? Math.random()) < p) {
@@ -1340,7 +1468,7 @@
     if (walker.home !== home) { walker.home = home; walker.frame = -1; }
     document.getElementById('cat-stage').textContent = `${life.puchi ? '👑ぷち・' : ''}${age}歳・${st[2]}・${home ? '🏠家猫' : '🌙野良'}`;
     const total = shown.stats.reduce((a, b) => a + b, 0);
-    document.getElementById('cat-title').textContent = catTitle(estimateRank(total, age));
+    document.getElementById('cat-title').textContent = catTitle(estimateRank(total - (shown.yearGain || 0), age));
     const evs = life.events || [];
     document.getElementById('age-bar').innerHTML = Array.from({ length: 12 }, (_, i) => {
       const e = i + 1 <= age && evs.find(x => x.a === i + 1);
@@ -1351,13 +1479,15 @@
     if (age === 0) {
       const tk = document.getElementById('event-ticker');
       tk.className = 'event-ticker';
-      tk.textContent = life.puchi ? '👑 ぷちが生まれた…！！ 1問ごとに1歳成長'
-        : home ? '🐣 あたたかい家で生まれた！ 1問ごとに1歳成長' : '🐣 路地裏で生まれた！ 1問ごとに1歳成長';
+      const pc = `${life.perAge || 1}枚ごとに1歳成長`;
+      tk.textContent = life.puchi ? `👑 ぷちが生まれた…！！ ${pc}`
+        : home ? `🐣 あたたかい家で生まれた！ ${pc}` : `🐣 路地裏で生まれた！ ${pc}`;
     }
   }
   function catEvent(ev) {
     const tk = document.getElementById('event-ticker');
-    tk.className = `event-ticker ev-${ev.k}`; tk.textContent = `${state.life.puchi ? 'ぷち ' : ''}${ev.a}歳 ${ev.t}`;
+    tk.className = `event-ticker ev-${ev.k}`;
+    tk.textContent = `${state.life.puchi ? 'ぷち ' : ''}${ev.a}歳${ev.partial && (state.life.perAge || 1) > 1 ? 'の日々' : ''} ${ev.t}`;
     void tk.offsetWidth; tk.classList.add('ev-in');
     const strip = document.getElementById('cat-strip'), sp = document.getElementById('cat-sprite');
     const b = document.createElement('span');
@@ -1468,6 +1598,36 @@
   }
 
   // --- Anki UI ---
+  // --- v1.8 問題集カード：文章は本のデータから組み立てる（保存容量の節約・修正が即反映） ---
+  let PMAP = null;
+  function pmap() {
+    if (!PMAP) { PMAP = new Map(); state.books.forEach(bk => bk.problems.forEach(p => PMAP.set(bk.id + ':' + p.id, { bk, p }))); }
+    return PMAP;
+  }
+  const JUDGE_LABEL = { o: '⭕ 正しい', x: '❌ 誤っている', void: '⚠️ 解答不能（法改正等）' };
+  function probHead(bk, p) {
+    return `📖 ${bk.subject || bk.title} No.${p.no}${p.year ? '（' + p.year + '）' : ''}${p.rate != null ? '・正答率' + p.rate + '%' : ''}${p.theme ? '\n【' + p.theme + '】' : ''}`;
+  }
+  function cq(c) {
+    if (!c.src) return c.q;
+    const r = pmap().get(c.src.b + ':' + c.src.p);
+    if (!r) return '（元の問題が見つかりません）';
+    const { bk, p } = r;
+    if (c.src.l == null) return `${probHead(bk, p)}\n${p.stem}\n\n${p.choices.map(x => x.label + '. ' + x.text).join('\n')}`;
+    const ch = p.choices.find(x => x.label === c.src.l) || { label: c.src.l, text: '' };
+    return `${probHead(bk, p)}\n${p.stem}\n\n${ch.label}. ${ch.text}\n\n→ この記述は 正しい？ 誤り？`;
+  }
+  function ca(c) {
+    if (!c.src) return c.a;
+    const r = pmap().get(c.src.b + ':' + c.src.p);
+    if (!r) return '';
+    const { p } = r;
+    const pg = `📄 解説はPDFの ${(p.pages.a || []).join('・')} ページ目`;
+    if (c.src.l == null) return `正解：${(p.answer || []).join('・')}\n\n${p.choices.map(x => `${x.label} ${JUDGE_LABEL[x.judge] || ''}\n${x.expl}`).join('\n\n')}\n\n${p.summary || ''}\n\n${pg}`;
+    const ch = p.choices.find(x => x.label === c.src.l) || {};
+    return `${JUDGE_LABEL[ch.judge] || ''}\n\n${ch.expl || ''}\n\n${pg}`;
+  }
+
   function renderCard(forced) {
     const picked = pickNextCard(); currentCard = forced || picked;
     isRevealed = false;
@@ -1476,6 +1636,7 @@
     document.getElementById('btn-show').style.display = 'block';
     document.getElementById('rate-btns').style.display = 'none';
 
+    box.classList.remove('book-card');
     if (!currentCard) {
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
@@ -1484,8 +1645,10 @@
       document.getElementById('ui-fsrs-stat').textContent = 'S:- D:- R:-%';
       return;
     }
-    document.getElementById('card-q').textContent = currentCard.q;
-    document.getElementById('card-a').textContent = currentCard.a;
+    document.getElementById('card-q').textContent = cq(currentCard);
+    document.getElementById('card-a').textContent = ca(currentCard);
+    box.classList.toggle('book-card', !!currentCard.src);
+    box.scrollTop = 0;
 
     if (currentCard.state === 'new') {
       document.getElementById('ui-fsrs-stat').textContent = 'NEW (未学習)';
@@ -1501,6 +1664,7 @@
     if (!currentCard || isRevealed) return;
     isRevealed = true;
     document.getElementById('card-box').classList.add('revealed');
+    if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
     document.getElementById('btn-show').style.display = 'none';
     document.getElementById('rate-btns').style.display = 'grid';
     [1, 2, 3, 4].forEach(r => {
@@ -1518,8 +1682,9 @@
 
     state.revlog.push([currentCard.id, now, rating, currentCard.state,
       currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1]);
-    lastRatedId = currentCard.id;
+    lastRatedId = currentCard.id; lastSib = sibKey(currentCard);
     if (currentCard.state === 'new') state.stats.newToday += 1;
+    state.stats.doneToday = (state.stats.doneToday || 0) + 1;
     const res = previewSchedule(currentCard, rating, now);
     Object.assign(currentCard, res.card, { reps: currentCard.reps + 1, lastReview: now });
     state.stats.totalReviews += 1;
@@ -1573,7 +1738,7 @@
   document.getElementById('btn-zukan').onclick = () => {
     const body = document.getElementById('zukan-body');
     body.innerHTML = state.zukan.length === 0
-      ? '<p style="color:var(--muted)">まだ転生履歴がありません。12問答えて1周完了しましょう！</p>'
+      ? '<p style="color:var(--muted)">まだ転生履歴がありません。12歳まで育てて1周完了しましょう！</p>'
       : state.zukan.map(z => `
           <div style="padding:8px;border-bottom:1px solid #1f2937;display:flex;justify-content:space-between;">
             <div><strong>#${z.num} ${z.title}</strong><br><small style="color:#9ca3af">${z.date} / 設定${z.setting}</small></div>
@@ -1584,7 +1749,7 @@
 
   document.getElementById('btn-deck').onclick = () => {
     document.getElementById('deck-count-info').textContent = `現在の登録カード数：${state.cards.length}枚`;
-    renderCardList(); openModal('modal-deck');
+    renderCardList(); renderBooks(); openModal('modal-deck');
   };
   document.getElementById('btn-add-one').onclick = () => {
     const q = document.getElementById('in-q').value.trim();
@@ -1642,17 +1807,25 @@
   };
 
   function editCard(c) {
+    if (c.src) { openReview(c.src.b, c.src.p); return false; }
     const q = prompt('問題文（改行は <br>）', c.q.replace(/\n/g, '<br>')); if (q === null || !q.trim()) return false;
     const a = prompt('解答（改行は <br>）', c.a.replace(/\n/g, '<br>')); if (a === null || !a.trim()) return false;
     c.q = br(q.trim()); c.a = br(a.trim()); saveState(); return true;   // FSRSの学習状態はそのまま
   }
+  function listTitle(c) {
+    if (!c.src) return c.q;
+    const r = pmap().get(c.src.b + ':' + c.src.p);
+    if (!r) return '（元の問題なし）';
+    const ch = r.p.choices.find(x => x.label === c.src.l);
+    return `📖No.${r.p.no}${c.src.l ? ' ' + c.src.l : ''} ${ch ? ch.text : r.p.stem}`;
+  }
   function renderCardList() {
     const kw = document.getElementById('in-search').value.trim();
-    const hits = state.cards.filter(c => !kw || c.q.includes(kw) || c.a.includes(kw));
+    const hits = state.cards.filter(c => !kw || cq(c).includes(kw) || ca(c).includes(kw));
     const lab = { new: '新規', learning: '学習中', relearning: '再学習', review: '復習' };
     document.getElementById('card-list').innerHTML = hits.slice(0, 50).map(c => `
       <div style="display:flex;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2937;">
-        <div style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${c.suspended ? 'opacity:.45;' : ''}">${esc(c.q)}<br>
+        <div style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${c.suspended ? 'opacity:.45;' : ''}">${esc(listTitle(c))}<br>
           <small style="color:#9ca3af">${lab[c.state] || c.state}${c.suspended ? '・保留中' : ''}${c.lapses >= 8 ? '・⚠️要見直し' : ''}</small></div>
         <button class="btn-sub" data-act="edit" data-id="${c.id}">✏️</button>
         <button class="btn-sub" data-act="sus" data-id="${c.id}">${c.suspended ? '▶️' : '⏸'}</button>
@@ -1703,6 +1876,12 @@
     document.getElementById('set-lsteps').value = s.lSteps.join(', ');
     document.getElementById('set-rsteps').value = s.rSteps.join(', ');
     document.getElementById('set-maxivl').value = s.maxInterval;
+    document.getElementById('set-pace-mode').value = s.pace.mode;
+    document.getElementById('set-pace-cats').value = s.pace.cats;
+    document.getElementById('set-pace-fixed').value = s.pace.fixed;
+    rollDay();
+    document.getElementById('pace-info').innerHTML =
+      `今日の予定：約${state.stats.planToday}回（済み ${state.stats.doneToday || 0}回）→ 次の猫は <b>${computePerAge()}枚で1歳</b><br>今の猫：${state.life.perAge || 1}枚で1歳（生まれた時に決まり、一生変わりません）`;
     document.getElementById('ret-warn').style.display = s.retention >= 0.95 ? 'block' : 'none';
 
     const tot = state.stats.totalReviews;
@@ -1723,6 +1902,11 @@
     state.settings.lSteps = document.getElementById('set-lsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
     state.settings.rSteps = document.getElementById('set-rsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
     state.settings.maxInterval = Math.max(30, Number(document.getElementById('set-maxivl').value) || 36500);
+    state.settings.pace = {
+      mode: document.getElementById('set-pace-mode').value,
+      cats: Math.max(1, Math.min(20, Number(document.getElementById('set-pace-cats').value) || 3)),
+      fixed: Math.max(1, Math.min(50, Number(document.getElementById('set-pace-fixed').value) || 3))
+    };
     saveState();
     document.getElementById('modal-fsrs').classList.remove('open');
   };
@@ -1745,6 +1929,265 @@
     };
   });
 
+  // =================== v1.8 問題集（本棚）・確認画面 ===================
+  function bookCounts(bk) {
+    const n = bk.problems.length, v = bk.problems.filter(p => p.verified).length;
+    const iss = bk.problems.filter(p => !p.verified && p.issues && p.issues.length).length;
+    const cards = state.cards.filter(c => c.src && c.src.b === bk.id).length;
+    return { n, v, iss, u: n - v, cards };
+  }
+  function storageInfo() {
+    let len = 0; try { len = JSON.stringify(state).length; } catch (_) {}
+    return `保存データ 約${(len * 2 / 1048576).toFixed(1)}MB（ブラウザの上限は端末により約5MB。超えそうならバックアップを取ってください）`;
+  }
+  function renderBooks() {
+    const el = document.getElementById('book-list');
+    el.innerHTML = state.books.map(bk => {
+      const k = bookCounts(bk);
+      return `<div class="book-item"><b>${esc(bk.title)}</b><br>
+        ${k.n}問｜✅確認済み ${k.v}｜⚠️要確認 ${k.iss}｜未確認 ${k.u}｜カード ${k.cards}枚
+        <div class="row"><button class="btn-sub" data-bk="${esc(bk.id)}" data-bact="review" style="flex:2">📝 確認画面</button>
+        <button class="btn-sub" data-bk="${esc(bk.id)}" data-bact="del">🗑 本を削除</button></div></div>`;
+    }).join('') || '<div style="font-size:11px;color:var(--muted);margin-top:4px;">まだ問題集はありません</div>';
+    const s = state.settings;
+    document.getElementById('set-order').value = s.newOrder || 'rateLow';
+    document.getElementById('rf-on').checked = !!s.rateFilter.on;
+    document.getElementById('rf-min').value = s.rateFilter.min;
+    document.getElementById('rf-max').value = s.rateFilter.max;
+    document.getElementById('storage-info').textContent = storageInfo();
+  }
+  document.getElementById('book-list').onclick = e => {
+    const b = e.target.closest('[data-bact]'); if (!b) return;
+    const bk = state.books.find(x => x.id === b.dataset.bk); if (!bk) return;
+    if (b.dataset.bact === 'review') openReview(bk.id);
+    if (b.dataset.bact === 'del') {
+      const k = bookCounts(bk);
+      if (!confirm(`「${bk.title}」と、そこから作ったカード${k.cards}枚（学習履歴を含む）を削除します。よろしいですか？`)) return;
+      state.cards = state.cards.filter(c => !(c.src && c.src.b === bk.id));
+      state.books = state.books.filter(x => x !== bk); PMAP = null;
+      saveState(); renderBooks(); renderCardList(); renderCard();
+    }
+  };
+  const saveOrder = () => {
+    const s = state.settings;
+    s.newOrder = document.getElementById('set-order').value;
+    const mn = Number(document.getElementById('rf-min').value), mx = Number(document.getElementById('rf-max').value);
+    s.rateFilter = { on: document.getElementById('rf-on').checked, min: isFinite(mn) ? Math.max(0, Math.min(100, mn)) : 0, max: isFinite(mx) && document.getElementById('rf-max').value !== '' ? Math.max(0, Math.min(100, mx)) : 100 };
+    saveState(); if (!isRevealed) renderCard();
+  };
+  ['set-order', 'rf-on', 'rf-min', 'rf-max'].forEach(id => { document.getElementById(id).onchange = saveOrder; });
+
+  document.getElementById('in-book').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(txt => {
+      e.target.value = '';
+      let b; try { b = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
+      if (b.format !== 'cat-anki-book' || !b.book || !Array.isArray(b.problems)) {
+        toast(Array.isArray(b.cards) ? 'これはバックアップです。「📥 復元」から読み込んでください' : '問題集のJSONではありません'); return;
+      }
+      importBook(b);
+    });
+  };
+  function importBook(b) {
+    const id = b.book.id || ('book-' + Date.now());
+    const old = state.books.find(x => x.id === id);
+    let kept = 0;
+    const problems = b.problems.map(p => {
+      const prev = old && old.problems.find(x => x.id === p.id);
+      if (prev && prev.verified) { kept++; return prev; }     // 確認済みの問題（自分で直した内容）は残す
+      return {
+        id: p.id, no: p.no, year: p.year || '', part: p.part || '', chapter: p.chapter || '', theme: p.theme || '',
+        points: p.points ?? null, rate: p.rate ?? null, type: p.type || 'other', stem: p.stem || '',
+        choices: (p.choices || []).map(c => ({ label: c.label, text: c.text || '', judge: c.judge || null, expl: c.expl || '' })),
+        combos: p.combos || {}, answer: p.answer || [], summary: p.summary || '', pages: p.pages || { q: null, a: [] },
+        issues: p.issues || [], verified: false
+      };
+    });
+    if (old && !confirm(`「${old.title}」はすでにあります。読み込み直しますか？（確認済みの${old.problems.filter(p => p.verified).length}問と、カードの学習履歴はそのまま残ります）`)) return;
+    const bk = { id, title: b.book.title || id, subject: b.book.subject || '', pdfFile: b.book.pdfFile || '', pdfPages: b.book.pdfPages || null, importedAt: Date.now(), problems };
+    if (old) state.books[state.books.indexOf(old)] = bk; else state.books.push(bk);
+    PMAP = null;
+    if (!saveState()) { toast('⚠️ 容量不足で保存できませんでした。バックアップを取ってから不要なデータを減らしてください'); }
+    renderBooks();
+    const k = bookCounts(bk);
+    toast(`📖 ${bk.title}：${k.n}問を本棚に登録しました（カードはまだ作っていません）${kept ? `／確認済み${kept}問を維持` : ''}`);
+  }
+
+  // --- 確認画面 ---
+  const RV = { bk: null, filter: 'issues', pid: null };
+  function openReview(bookId, pid = null) {
+    RV.bk = state.books.find(x => x.id === bookId); if (!RV.bk) return;
+    RV.pid = pid;
+    if (!pid) {
+      const k = bookCounts(RV.bk);
+      RV.filter = k.iss ? 'issues' : k.u ? 'unchecked' : 'all';
+    }
+    document.getElementById('modal-review').classList.add('open');
+    pid ? renderEditor() : renderReviewList();
+  }
+  document.getElementById('rv-close').onclick = () => {
+    document.getElementById('modal-review').classList.remove('open');
+    if (document.getElementById('modal-deck').classList.contains('open')) { renderBooks(); renderCardList(); }
+  };
+  function rvFiltered() {
+    const f = RV.filter;
+    return RV.bk.problems.filter(p => f === 'issues' ? (!p.verified && p.issues.length) : f === 'unchecked' ? !p.verified : f === 'verified' ? p.verified : true);
+  }
+  function renderReviewList() {
+    const bk = RV.bk, k = bookCounts(bk), list = rvFiltered();
+    const clean = bk.problems.filter(p => !p.verified && !p.issues.length).length;
+    document.getElementById('rv-title').textContent = `📖 ${bk.title}`;
+    document.getElementById('rv-body').innerHTML = `
+      <div class="rv-top">
+        <select id="rv-filter">
+          <option value="issues">⚠️ 要確認（${k.iss}）</option><option value="unchecked">未確認すべて（${k.u}）</option>
+          <option value="verified">✅ 確認済み（${k.v}）</option><option value="all">全部（${k.n}）</option></select>
+        <input id="rv-jump" type="number" placeholder="No.へ" style="width:90px;background:#090c14;border:1px solid #334155;color:#fff;border-radius:8px;padding:6px;">
+        <span class="rv-count">カード ${k.cards}枚</span>
+      </div>
+      ${clean ? `<button class="btn-ok" id="rv-bulk" style="width:100%;margin-bottom:8px;">✅ 自動チェックを通った ${clean}問を、まとめてOKにしてカード化</button>` : ''}
+      <div class="rv-info">要確認の問題を1問ずつ開いて、紙面（PDFのページ番号つき）と見比べて直し、「OK」を押してください。OKした問題だけがカードになります。</div>
+      <div id="rv-list" style="margin-top:6px;">${list.map(p => `
+        <div class="rv-row" data-pid="${esc(p.id)}">
+          <b>No.${p.no}</b> ${esc(p.year || '年度?')}・${esc(p.theme || '')} ${p.rate != null ? p.rate + '%' : '?%'}
+          ${p.verified ? '<span class="rv-ok">✅確認済み</span>' : ''}
+          ${p.issues.length ? `<br><span class="rv-iss">⚠️ ${esc(p.issues.join('・'))}</span>` : ''}
+        </div>`).join('') || '<p style="color:var(--muted)">該当する問題はありません</p>'}</div>`;
+    document.getElementById('rv-filter').value = RV.filter;
+    document.getElementById('rv-filter').onchange = e => { RV.filter = e.target.value; renderReviewList(); };
+    document.getElementById('rv-jump').onchange = e => {
+      const p = bk.problems.find(x => x.no === Number(e.target.value));
+      if (p) { RV.pid = p.id; renderEditor(); } else toast('その番号はありません');
+    };
+    document.getElementById('rv-list').onclick = e => { const r = e.target.closest('[data-pid]'); if (r) { RV.pid = r.dataset.pid; renderEditor(); } };
+    const bulk = document.getElementById('rv-bulk');
+    if (bulk) bulk.onclick = () => {
+      if (!confirm(`自動チェックで問題が見つからなかった${clean}問をOKにして、カードにします。よろしいですか？\n（OCRの誤字が残っていることがあります。気づいたら学習中に✏️から直せます）`)) return;
+      let made = 0; const idx = cardIndex();
+      bk.problems.forEach(p => { if (!p.verified && !p.issues.length) { p.verified = true; made += makeCardsFor(bk, p, idx); } });
+      afterCardsChanged(); renderReviewList();
+      toast(`✅ ${clean}問をOKにして、カードを${made}枚作りました`);
+    };
+  }
+  function cardIndex() { const m = new Map(); state.cards.forEach(c => m.set(String(c.id), c)); return m; }
+  function makeCardsFor(bk, p, idx) {
+    const judged = p.choices.filter(c => (c.judge === 'o' || c.judge === 'x') && c.text.trim());
+    const labels = judged.length ? judged.map(c => c.label) : [null];
+    let made = 0;
+    labels.forEach(l => {
+      const id = `${bk.id}:${p.id}:${l == null ? 'all' : l}`;
+      const ex = idx.get(id);
+      if (ex) { ex.rate = p.rate; ex.suspended = false; return; }
+      const c = makeCard('', '', id); c.src = { b: bk.id, p: p.id, l }; c.rate = p.rate;
+      state.cards.push(c); idx.set(id, c); made++;
+    });
+    state.cards.forEach(c => {   // 解答不能になった肢・消えた肢のカードは保留にする（履歴は残す）
+      if (c.src && c.src.b === bk.id && c.src.p === p.id && !labels.includes(c.src.l)) c.suspended = true;
+    });
+    return made;
+  }
+  function afterCardsChanged() {
+    PMAP = null;
+    state.stats.planToday = estimatePlan();
+    if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); syncShown(); updateLifeHeader(); }
+    if (!saveState()) toast('⚠️ 容量不足で保存できませんでした');
+    if (!isRevealed || !currentCard) renderCard();
+    else { document.getElementById('card-q').textContent = cq(currentCard); document.getElementById('card-a').textContent = ca(currentCard); }
+  }
+  function validateProblem(p) {
+    const iss = [];
+    if (!p.stem.trim()) iss.push('問題文が空');
+    if (p.rate == null || !(p.rate >= 10 && p.rate <= 100)) iss.push('正答率が10〜100%の範囲外（読み違いの可能性）');
+    if (!p.answer.length) iss.push('正解が空');
+    const judged = p.choices.filter(c => c.judge === 'o' || c.judge === 'x');
+    if (p.choices.some(c => !c.judge)) iss.push('正誤が未選択の肢がある');
+    if (p.choices.some(c => !c.text.trim())) iss.push('本文が空の肢がある');
+    if (judged.some(c => !c.expl.trim())) iss.push('解説が空の肢がある');
+    const want = /正しいもの|妥当なもの/.test(p.stem) ? 'o' : /誤っているもの|誤りの|妥当でないもの/.test(p.stem) ? 'x' : null;
+    if (want && Object.keys(p.combos || {}).length && p.answer.length && !p.choices.some(c => c.judge === 'void')) {
+      const sel = p.choices.filter(c => c.judge === want).map(c => c.label).join('');
+      const got = (p.combos[p.answer[0]] || '');
+      if (got && sel && got !== sel) iss.push(`組合せ表の肢${p.answer[0]}（${got}）と、肢の正誤（${sel}）が合わない`);
+    } else if (want && p.answer.length && p.choices.length && /^\d/.test(p.choices[0].label) && !p.choices.some(c => c.judge === 'void')) {
+      const sel = p.choices.filter(c => c.judge === want).map(c => c.label).sort().join(',');
+      if (sel && sel !== [...p.answer].sort().join(',')) iss.push(`正解（${p.answer.join(',')}）と、肢の正誤（${sel}）が合わない`);
+    }
+    return iss;
+  }
+  function renderEditor() {
+    const bk = RV.bk, p = bk.problems.find(x => x.id === RV.pid); if (!p) { renderReviewList(); return; }
+    const list = rvFiltered(); const i = list.findIndex(x => x.id === p.id);
+    const comboTxt = Object.entries(p.combos || {}).map(([k, v]) => `${k}:${v}`).join(' ');
+    const now = validateProblem(p);
+    document.getElementById('rv-title').textContent = `📖 No.${p.no}${p.verified ? ' ✅' : ''}`;
+    document.getElementById('rv-body').innerHTML = `<div class="rv-ed">
+      <div class="rv-top"><button class="btn-sub" id="rv-back">← 一覧</button>
+        <span class="rv-count">${esc(p.part || '')} ${esc(p.chapter || '')}｜PDFの ${p.pages.q ?? '?'} ページ（問題）・${(p.pages.a || []).join('・') || '?'} ページ（解説）</span></div>
+      ${p.issues.length ? `<div class="rv-warn">読み取り時の指摘：${esc(p.issues.join('・'))}</div>` : ''}
+      <div id="rv-now">${now.length ? `<div class="rv-warn">今の内容のチェック：${esc(now.join('／'))}</div>` : '<div class="rv-info">今の内容のチェック：問題なし</div>'}</div>
+      <div class="rv-grid">
+        <div><label>No.</label><input data-f="no" type="number" value="${p.no ?? ''}"></div>
+        <div><label>年度</label><input data-f="year" value="${esc(p.year || '')}" placeholder="例 共通H28-1"></div>
+        <div><label>正答率（%）</label><input data-f="rate" type="number" value="${p.rate ?? ''}"></div>
+        <div><label>正解（肢の番号）</label><input data-f="answer" value="${esc((p.answer || []).join(','))}" placeholder="例 3 / 1,5"></div>
+      </div>
+      <label>テーマ</label><input data-f="theme" value="${esc(p.theme || '')}">
+      <label>問題文</label><textarea data-f="stem" rows="3">${esc(p.stem)}</textarea>
+      ${comboTxt ? `<label>組合せ表（例 1:アイ 2:アエ）</label><input data-f="combos" value="${esc(comboTxt)}">` : ''}
+      ${p.choices.map((c, j) => `<div class="rv-choice j-${c.judge}">
+        <div style="display:flex;gap:6px;align-items:center;"><b style="font-size:15px;">${esc(c.label)}</b>
+          <select data-c="${j}" data-k="judge"><option value="">正誤？</option><option value="o">⭕ 正しい</option><option value="x">❌ 誤っている</option><option value="void">⚠️ 解答不能</option></select></div>
+        <label>肢の本文</label><textarea data-c="${j}" data-k="text" rows="2">${esc(c.text)}</textarea>
+        <label>解説</label><textarea data-c="${j}" data-k="expl" rows="4">${esc(c.expl)}</textarea></div>`).join('')}
+      <label>まとめ（以上により…）</label><textarea data-f="summary" rows="2">${esc(p.summary || '')}</textarea>
+      <div class="rv-btns">
+        <button class="btn-sub" id="rv-prev" ${i <= 0 ? 'disabled' : ''}>← 前</button>
+        <button class="btn-sub" id="rv-save">保存だけ</button>
+        <button class="btn-ok" id="rv-ok" style="flex:2">✅ OK（カード化）して次へ</button>
+        <button class="btn-sub" id="rv-next" ${i < 0 || i >= list.length - 1 ? 'disabled' : ''}>次 →</button>
+      </div></div>`;
+    p.choices.forEach((c, j) => { document.querySelector(`[data-c="${j}"][data-k="judge"]`).value = c.judge || ''; });
+    const body = document.getElementById('rv-body'); body.parentElement.scrollTop = 0; body.scrollTop = 0;
+    document.querySelectorAll('.rv-ed [data-c][data-k="judge"]').forEach(sel => sel.onchange = () => { sel.closest('.rv-choice').className = 'rv-choice j-' + sel.value; });
+    const collect = () => {
+      const g = f => { const el = document.querySelector(`.rv-ed [data-f="${f}"]`); return el ? el.value : null; };
+      p.no = Number(g('no')) || p.no; p.year = g('year').trim(); p.theme = g('theme').trim(); p.stem = g('stem').trim();
+      p.rate = g('rate') === '' ? null : Number(g('rate'));
+      p.answer = g('answer').split(/[,、・\s]+/).map(x => x.trim()).filter(Boolean);
+      p.summary = g('summary').trim();
+      if (g('combos') !== null) {
+        const cm = {}; g('combos').split(/\s+/).forEach(t => { const m = t.match(/^(\d+)[:：](.+)$/); if (m) cm[m[1]] = m[2]; }); p.combos = cm;
+      }
+      p.choices.forEach((c, j) => {
+        c.judge = document.querySelector(`[data-c="${j}"][data-k="judge"]`).value || null;
+        c.text = document.querySelector(`[data-c="${j}"][data-k="text"]`).value.trim();
+        c.expl = document.querySelector(`[data-c="${j}"][data-k="expl"]`).value.trim();
+      });
+    };
+    const go = d => { const L = rvFiltered(); const k = L.findIndex(x => x.id === p.id); const n = L[k + d] || (d > 0 ? L[k] : null); if (n) { RV.pid = n.id; renderEditor(); } else renderReviewList(); };
+    document.getElementById('rv-back').onclick = () => { renderReviewList(); };
+    document.getElementById('rv-prev').onclick = () => go(-1);
+    document.getElementById('rv-next').onclick = () => go(1);
+    document.getElementById('rv-save').onclick = () => {
+      collect(); p.issues = p.verified ? [] : validateProblem(p);
+      if (p.verified) { const idx = cardIndex(); makeCardsFor(bk, p, idx); }
+      afterCardsChanged(); toast('保存しました'); renderEditor();
+    };
+    document.getElementById('rv-ok').onclick = () => {
+      collect();
+      const iss = validateProblem(p);
+      if (iss.length && !confirm(`まだ気になる点があります：\n・${iss.join('\n・')}\n\nこのままOKにしますか？`)) { renderEditor(); return; }
+      const L0 = rvFiltered(); const k0 = L0.findIndex(x => x.id === p.id);
+      p.verified = true; p.issues = [];
+      const made = makeCardsFor(bk, p, cardIndex());
+      afterCardsChanged();
+      toast(`✅ No.${p.no} をOK（カード${made}枚作成）`);
+      const L = rvFiltered();                          // 要確認から外れるので、元の位置の次を開く
+      const n = L.find((x, j) => j >= k0 && x.id !== p.id) || L[L.length - 1];
+      if (n && n.id !== p.id) { RV.pid = n.id; renderEditor(); } else renderReviewList();
+    };
+  }
+
   // Boot
   (() => {
     const btn = document.createElement('button');
@@ -1754,15 +2197,16 @@
   })();
   initSlotDOM();
   renderCard();
+  if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); saveState(); updateLifeHeader(); }
   (() => {
     const eb = document.createElement('button');
     eb.className = 'icon-btn'; eb.textContent = '✏️'; eb.title = 'このカードを編集';
     eb.style.cssText = 'width:24px;height:22px;font-size:11px;';
-    eb.onclick = () => { if (currentCard && editCard(currentCard)) { document.getElementById('card-q').textContent = currentCard.q; document.getElementById('card-a').textContent = currentCard.a; } };
+    eb.onclick = () => { if (currentCard && editCard(currentCard)) { document.getElementById('card-q').textContent = cq(currentCard); document.getElementById('card-a').textContent = ca(currentCard); } };
     document.getElementById('ui-fsrs-stat').after(eb);
   })();
   drawCat(0); requestAnimationFrame(walkLoop);
-  setTimeout(() => { if (!RANK_TABLE) RANK_TABLE = buildRankTable(); updateLifeHeader(); }, 60); // 順位表は初回描画後に作成
+  scheduleRank(); // 順位表は初回描画後に作成（ペースごとにキャッシュ）
   setInterval(() => { if (!currentCard && !document.querySelector('.modal-bg.open')) renderCard(); }, 30000); // 学習中カードの期限到来を拾う
   if (state.life.age >= 12 && !state.life.done) { completeLife(); syncShown(); saveState(); } // 旧データの12歳到達分
   if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
