@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>猫人生スロット ANKI — FSRS搭載・設定1〜6激渋一体型</title>
+<style>
+  :root {
+    --bg: #090c14;
+    --panel: #111827;
+    --panel2: #1a2234;
+    --border: #2a354d;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --c-gray: #6b7280;
+    --c-white: #e5e7eb;
+    --c-blue: #3b82f6;
+    --c-green: #22c55e;
+    --c-red: #ef4444;
+    --c-gold: #f59e0b;
+    --c-rainbow: linear-gradient(135deg, #ff3b3b, #ffbe0b, #00f5d4, #3a86ff, #ff006e);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100dvh; width: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+    user-select: none;
+  }
+  #app {
+    display: flex; flex-direction: column; height: 100dvh; max-width: 540px; margin: 0 auto;
+    position: relative; background: radial-gradient(circle at 50% 0%, #172038 0%, #090c14 65%);
+  }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px; background: rgba(17,24,39,0.92); border-bottom: 1px solid var(--border);
+    flex-shrink: 0; z-index: 10;
+  }
+  .h-left { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .badge-age { background: #2563eb; color: #fff; padding: 2px 7px; border-radius: 99px; font-size: 11px; }
+  .badge-total { background: #1f2937; border: 1px solid #374151; padding: 2px 7px; border-radius: 99px; color: #fbbf24; }
+  .h-btns { display: flex; gap: 4px; }
+  .icon-btn {
+    background: #1f2937; border: 1px solid #374151; color: #e5e7eb;
+    width: 28px; height: 28px; border-radius: 7px; font-size: 13px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* Top Half: Slot Area */
+  #slot-area {
+    flex: 0 0 calc(46% - 74px); display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px 10px 6px; position: relative; overflow: hidden;
+    border-bottom: 2px solid #26324d; transition: background 0.3s;
+  }
+  #slot-area.rush-mode {
+    background: radial-gradient(circle at 50% 50%, rgba(239,68,68,0.35), rgba(15,23,42,0.95));
+    box-shadow: inset 0 0 28px rgba(245,158,11,0.45);
+  }
+  .slot-status {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); margin-bottom: 4px;
+  }
+  .rush-pill {
+    display: none; background: linear-gradient(90deg, #ef4444, #f59e0b);
+    color: #fff; font-weight: 900; padding: 1px 8px; border-radius: 99px;
+    font-size: 11px; letter-spacing: 0.05em; animation: pulse 0.6s infinite alternate;
+  }
+  #slot-area.rush-mode .rush-pill { display: inline-block; }
+
+  .slot-grid {
+    flex: 1; display: grid; gap: 6px;
+    grid-template-columns: repeat(6, 1fr);
+    grid-template-rows: 1fr 1fr;
+  }
+  .reel-card {
+    background: #0d1322; border: 1.5px solid #2a3652; border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+  }
+  .reel-card[data-idx="0"] { grid-column: 1 / 5; } /* 得意枠 */
+  .reel-card[data-idx="1"] { grid-column: 5 / 7; }
+  .reel-card[data-idx="2"] { grid-column: 1 / 3; }
+  .reel-card[data-idx="3"] { grid-column: 3 / 5; }
+  .reel-card[data-idx="4"] { grid-column: 5 / 7; }
+
+  .reel-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 6px; font-size: 10px; background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .reel-tag { font-size: 9px; padding: 0 4px; border-radius: 4px; font-weight: 700; }
+  .tag-good { background: rgba(245,158,11,0.2); color: #fbbf24; }
+  .tag-weak { background: rgba(107,114,128,0.25); color: #9ca3af; }
+  .reel-stat-val { font-weight: 800; color: #fff; font-size: 11px; }
+
+  .reel-window {
+    flex: 1; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .reel-strip {
+    position: absolute; left: 0; right: 0; top: 0;
+    display: flex; flex-direction: column; align-items: center;
+    will-change: transform;
+  }
+  .reel-cell {
+    height: 76px; width: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 900;
+    font-size: 46px; line-height: 1; letter-spacing: -0.02em;
+  }
+  .reel-cell small { display: none; }
+  .reel-window.spinning .reel-strip { filter: blur(1.6px); }
+
+  /* Tier colors */
+  .t-gray { color: #9ca3af; }
+  .t-white { color: #f3f4f6; }
+  .t-blue { color: #60a5fa; text-shadow: 0 0 8px rgba(59,130,246,0.6); }
+  .t-green { color: #4ade80; text-shadow: 0 0 8px rgba(34,197,94,0.6); }
+  .t-red { color: #f87171; text-shadow: 0 0 12px rgba(239,68,68,0.9); }
+  .t-gold { color: #fbbf24; text-shadow: 0 0 14px rgba(245,158,11,0.95); }
+  .t-rainbow {
+    background: var(--c-rainbow); -webkit-background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.8));
+  }
+
+  .reel-card.land-red { border-color: #ef4444; box-shadow: 0 0 14px rgba(239,68,68,0.65); }
+  .reel-card.land-gold { border-color: #f59e0b; box-shadow: 0 0 18px rgba(245,158,11,0.85); }
+  .reel-card.land-rainbow {
+    border-color: #fff;
+    box-shadow: 0 0 22px rgba(255,0,110,0.85), inset 0 0 14px rgba(0,245,212,0.5);
+  }
+  .reel-card.hitstop { animation: jitter 0.08s steps(2) infinite; border-color: #fff; }
+  .reel-card.cracking::after {
+    content: "⚡"; position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 32px; background: rgba(255,255,255,0.25); animation: flash 0.15s infinite;
+  }
+
+  /* Bottom Half: Anki Area */
+  #anki-area {
+    flex: 1; display: flex; flex-direction: column; padding: 8px 10px 10px;
+    background: #0d121f; overflow: hidden; position: relative;
+  }
+  .anki-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); margin-bottom: 6px;
+  }
+  .fsrs-pill {
+    font-family: ui-monospace, SFMono-Regular, monospace; font-size: 10px;
+    background: #172033; border: 1px solid #293650; padding: 2px 6px; border-radius: 6px; color: #93c5fd;
+  }
+  .card-box {
+    flex: 1; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; display: flex; flex-direction: column; justify-content: center;
+    overflow-y: auto; cursor: pointer; position: relative;
+  }
+  .card-q { font-size: 16px; font-weight: 700; line-height: 1.5; text-align: center; }
+  .card-divider { height: 1px; background: var(--border); margin: 10px 0; display: none; }
+  .card-a {
+    font-size: 15px; line-height: 1.5; color: #93c5fd; text-align: center;
+    display: none; white-space: pre-wrap;
+  }
+  .card-box.revealed .card-divider, .card-box.revealed .card-a { display: block; }
+  .tap-hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
+  .card-box.revealed .tap-hint { display: none; }
+
+  .anki-actions { margin-top: 8px; flex-shrink: 0; }
+  #btn-show {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: linear-gradient(180deg, #2563eb, #1d4ed8); color: #fff;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  #btn-show:active { transform: scale(0.98); }
+
+  #rate-btns { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rate-btn {
+    border: none; border-radius: 10px; padding: 8px 4px; color: #fff;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer; font-weight: 800; font-size: 12px;
+  }
+  .rate-btn span { font-size: 10px; opacity: 0.85; font-weight: 600; }
+  .rate-btn:active { transform: scale(0.95); }
+  .r-again { background: #dc2626; }
+  .r-hard  { background: #d97706; }
+  .r-good  { background: #16a34a; }
+  .r-easy  { background: #2563eb; }
+
+  /* Effects Overlays */
+  #cutin-overlay {
+    position: absolute; inset: 0; pointer-events: none; z-index: 40;
+    display: none; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .cutin-bar {
+    width: 130%; padding: 14px 0; text-align: center; font-size: 22px; font-weight: 900;
+    letter-spacing: 0.12em; color: #fff; transform: rotate(-6deg);
+    background: linear-gradient(90deg, transparent, #ef4444 20%, #f59e0b 50%, #ef4444 80%, transparent);
+    box-shadow: 0 0 30px rgba(245,158,11,0.9); animation: cutinSlide 0.85s ease-out forwards;
+  }
+  #freeze-overlay {
+    position: absolute; inset: 0; background: #000; z-index: 50;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; pointer-events: none;
+  }
+  #freeze-text {
+    font-size: 26px; font-weight: 900; letter-spacing: 0.15em;
+    background: var(--c-rainbow); -webkit-background-clip: text; color: transparent;
+    animation: pulse 0.4s infinite alternate;
+  }
+  .screen-shake { animation: shake 0.35s ease-in-out; }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 60;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #111827; border: 1px solid #334155; border-radius: 14px;
+    width: 100%; max-width: 460px; max-height: 86dvh; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-h {
+    padding: 12px 14px; border-bottom: 1px solid #26324d;
+    display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px;
+  }
+  .modal-b { padding: 12px 14px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+  .close-btn {
+    background: #1f2937; border: 1px solid #374151; color: #fff;
+    padding: 4px 10px; border-radius: 7px; font-size: 12px; cursor: pointer;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; }
+  th, td { padding: 6px 4px; border-bottom: 1px solid #1f2937; text-align: left; }
+  th { color: var(--muted); }
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .form-row input, .form-row textarea {
+    width: 100%; background: #090c14; border: 1px solid #334155; color: #fff;
+    border-radius: 8px; padding: 8px; font-size: 13px;
+  }
+  .btn-primary {
+    background: #2563eb; color: #fff; border: none; padding: 9px 14px;
+    border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 4px;
+  }
+  .btn-sub {
+    background: #1f2937; color: #e5e7eb; border: 1px solid #374151; padding: 8px 10px;
+    border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px;
+  }
+  .warn-box {
+    background: rgba(239,68,68,0.15); border: 1px solid #ef4444; color: #fca5a5;
+    padding: 8px; border-radius: 8px; font-size: 11px; margin-top: 6px; display: none;
+  }
+
+  /* Result Card */
+  .res-card {
+    border-radius: 14px; padding: 16px; text-align: center;
+    background: linear-gradient(160deg, #1e293b, #0f172a); border: 3px solid #6b7280;
+  }
+  .res-card.frame-blue { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59,130,246,0.4); }
+  .res-card.frame-gold { border-color: #f59e0b; box-shadow: 0 0 24px rgba(245,158,11,0.55); }
+  .res-card.frame-rainbow { border-color: #f472b6; box-shadow: 0 0 28px rgba(244,114,182,0.7); }
+  .res-card.frame-blackrainbow {
+    background: linear-gradient(160deg, #050505, #18181b);
+    border: 3px solid #fff;
+    box-shadow: 0 0 32px rgba(255,0,110,0.9), 0 0 18px rgba(0,245,212,0.8);
+  }
+  .res-title { font-size: 20px; font-weight: 900; margin: 6px 0; }
+  .res-rank { font-size: 14px; color: #fbbf24; font-weight: 800; margin-bottom: 8px; }
+  .res-setting {
+    display: inline-block; background: rgba(255,255,255,0.1); padding: 3px 10px;
+    border-radius: 99px; font-size: 12px; font-weight: 800; margin-bottom: 10px;
+  }
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  @keyframes pulse { from { opacity: 0.75; transform: scale(0.98); } to { opacity: 1; transform: scale(1.03); } }
+  @keyframes jitter { 0% { transform: translate(-2px, 1px); } 50% { transform: translate(2px, -1px); } 100% { transform: translate(0, 0); } }
+  @keyframes flash { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.1; } }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-5px, 3px); }
+    40% { transform: translate(5px, -3px); }
+    60% { transform: translate(-4px, -2px); }
+    80% { transform: translate(4px, 2px); }
+  }
+  @keyframes cutinSlide {
+    0% { transform: rotate(-6deg) translateX(-100%); opacity: 0; }
+    20% { transform: rotate(-6deg) translateX(0); opacity: 1; }
+    80% { transform: rotate(-6deg) translateX(0); opacity: 1; }
+    100% { transform: rotate(-6deg) translateX(100%); opacity: 0; }
+  }
+  /* --- v1.1 パチンコ風リール --- */
+  .reel-strip.looping { animation: reelLoop 0.16s linear infinite; }
+  .reel-strip.looping-slow { animation: reelLoop 0.6s linear infinite; }
+  @keyframes reelLoop { from { transform: translateY(0); } to { transform: translateY(-760px); } }
+  .reel-card.reach-glow { animation: reachPulse 0.22s infinite alternate; }
+  .reel-card.pre-red { --pre: #ef4444; } .reel-card.pre-gold { --pre: #f59e0b; }
+  .reel-card.pre-rainbow { --pre: #ff006e; } .reel-card.pre-other { --pre: #3b82f6; }
+  @keyframes reachPulse { from { border-color: var(--pre); box-shadow: 0 0 4px var(--pre); } to { border-color: #fff; box-shadow: 0 0 24px var(--pre), inset 0 0 12px var(--pre); } }
+  .reach-banner {
+    position: absolute; left: 0; right: 0; top: 40%; text-align: center; z-index: 30; pointer-events: none;
+    font-size: 30px; font-weight: 900; letter-spacing: 0.15em; color: #fff;
+    text-shadow: 0 0 12px #ef4444, 0 0 26px #f59e0b; animation: reachIn 1.15s ease-out forwards;
+  }
+  @keyframes reachIn { 0% { transform: scale(3); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+  .burst { position: absolute; font-size: 20px; pointer-events: none; z-index: 45; animation: burstFly 0.9s ease-out forwards; }
+  @keyframes burstFly { from { transform: translate(0, 0) scale(0.6); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(var(--rot)); opacity: 0; } }
+  .rainbow-flash { position: absolute; inset: 0; z-index: 44; pointer-events: none; background: var(--c-rainbow); mix-blend-mode: screen; animation: rflash 0.6s ease-out forwards; }
+  @keyframes rflash { from { opacity: 0.9; } to { opacity: 0; } }
+  .screen-shake-big { animation: shakeBig 0.6s ease-in-out; }
+  @keyframes shakeBig { 0%, 100% { transform: translate(0, 0); } 10% { transform: translate(-10px, 6px); } 30% { transform: translate(10px, -6px); } 50% { transform: translate(-8px, -4px); } 70% { transform: translate(8px, 4px); } 90% { transform: translate(-4px, 2px); } }
+  .card-q { white-space: pre-wrap; }
+  /* --- v1.4 巨大数字・脳汁演出 --- */
+  .reel-card[data-idx="0"] .reel-cell { font-size: 58px; }
+  .t-white { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.55); }
+  .t-blue { color: #6cb2ff; text-shadow: 0 0 14px rgba(59,130,246,0.95), 0 0 2px #fff; }
+  .t-red { color: #ff5a5a; text-shadow: 0 0 18px rgba(239,68,68,1), 0 0 36px rgba(239,68,68,0.7); }
+  .t-gold { color: #ffd34d; text-shadow: 0 0 18px rgba(245,158,11,1), 0 0 40px rgba(245,158,11,0.75); }
+  .reel-card.land-blue { border-color: #3b82f6; box-shadow: 0 0 14px rgba(59,130,246,0.7), inset 0 0 18px rgba(59,130,246,0.25); }
+  .reel-card.land-red { background: radial-gradient(circle, rgba(239,68,68,0.38), #0d1322 72%); }
+  .reel-card.land-gold { background: radial-gradient(circle, rgba(245,158,11,0.38), #0d1322 72%); }
+  .reel-card.land-rainbow { background: radial-gradient(circle, rgba(255,0,110,0.32), #0d1322 72%); }
+  .badge-total { font-size: 15px; font-weight: 900; padding: 2px 10px; }
+  .color-flash { position: absolute; inset: 0; z-index: 44; pointer-events: none; background: radial-gradient(circle at 50% 30%, var(--fc), transparent 78%); animation: rflash 0.75s ease-out forwards; }
+  .gain-pop { position: absolute; transform: translateX(-50%); z-index: 46; pointer-events: none; font-size: 26px; font-weight: 900; color: #fde047; text-shadow: 0 0 10px rgba(250,204,21,0.9); animation: gainUp 1.1s ease-out forwards; }
+  .gain-pop.big { font-size: 38px; color: #fff; text-shadow: 0 0 12px #ff006e, 0 0 24px #f59e0b; }
+  @keyframes gainUp { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.2); } 30% { transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -40px); } }
+  .rush-title {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; z-index: 42; pointer-events: none; font-size: 46px; font-weight: 900; line-height: 1.05;
+    background: linear-gradient(180deg, #fff7ae 30%, #ffb703 45%, #ff3b3b 58%, #ff006e 70%); -webkit-background-clip: text; color: transparent;
+    -webkit-text-stroke: 1.5px #fff; filter: drop-shadow(0 0 14px rgba(255,0,110,0.9)); animation: rushIn 1.7s ease-out forwards;
+  }
+  .rush-title small { display: block; font-size: 13px; margin-top: 8px; -webkit-text-fill-color: #fff; -webkit-text-stroke: 0; }
+  @keyframes rushIn { 0% { transform: scale(2.6) rotate(-8deg); opacity: 0; } 12% { transform: scale(1) rotate(-4deg); opacity: 1; } 20% { transform: scale(1.08) rotate(-4deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05) rotate(-4deg); } }
+  /* --- v1.5 猫の成長パネル --- */
+  .cat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 34px; }
+  .cat-avatar { width: 40px; height: 34px; display: grid; place-items: center; font-size: 22px; line-height: 1; transition: font-size 0.3s; filter: drop-shadow(0 0 6px rgba(255,255,255,0.25)); }
+  .cat-avatar.cat-jump { animation: catJump 0.7s ease-out; }
+  @keyframes catJump { 0% { transform: none; } 30% { transform: translateY(-10px) scale(1.35) rotate(-8deg); } 60% { transform: scale(0.95); } 100% { transform: none; } }
+  .cat-info { flex: 1; min-width: 0; line-height: 1.25; }
+  .cat-line1 { font-size: 13px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-title { font-size: 11px; color: #fbbf24; font-weight: 700; margin-left: 4px; }
+  .cat-line2 { font-size: 10px; color: var(--muted); }
+  .age-bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; margin-bottom: 4px; }
+  .seg { height: 4px; border-radius: 2px; background: #1f2937; }
+  .seg-white { background: #e5e7eb; } .seg-blue { background: #3b82f6; }
+  .seg-red { background: #ef4444; box-shadow: 0 0 4px #ef4444; } .seg-gold { background: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
+  .seg-rainbow { background: var(--c-rainbow); box-shadow: 0 0 6px #ff006e; }
+  .event-ticker { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .event-ticker.ev-in { animation: evIn 0.45s ease-out; }
+  @keyframes evIn { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .ev-blue { color: #93c5fd; } .ev-red { color: #fca5a5; }
+  .ev-gold { color: #fde68a; text-shadow: 0 0 8px rgba(245,158,11,0.7); }
+  .ev-rainbow { color: #fff; text-shadow: 0 0 8px #ff006e, 0 0 14px #00f5d4; }
+  .hl { font-size: 12px; text-align: left; padding: 3px 0; }
+  .badge-age { display: none; } /* 年齢は猫パネルに表示 */
+  .badge-total { white-space: nowrap; }
+  /* --- v1.6 真ん中の猫ステージ --- */
+  #cat-strip { flex: 0 0 74px; position: relative; overflow: hidden; padding: 4px 10px 0; background: linear-gradient(180deg, #0f1629, #0a0f1c); border-bottom: 1px solid #26324d; }
+  .cs-top { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #fff; white-space: nowrap; overflow: hidden; }
+  .cs-rank { margin-left: auto; font-size: 10px; color: var(--muted); }
+  #cat-strip .rush-pill { font-size: 10px; }
+  #cat-strip.rush .rush-pill { display: inline-block; }
+  #cat-strip.rush { background: linear-gradient(180deg, rgba(239,68,68,0.28), #0a0f1c); }
+  #cat-strip .event-ticker { position: relative; z-index: 2; margin: 2px 0 0; height: 16px; }
+  .cs-ground { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 10px 3px; }
+  #cat-strip .age-bar { margin: 0; }
+  #cat-walker { position: absolute; left: 0; bottom: 6px; width: 44px; height: 30px; z-index: 1; transform-origin: 50% 100%; }
+  #cat-sprite { width: 44px; height: 30px; display: block; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 4px rgba(255,255,255,0.35)); image-rendering: pixelated; image-rendering: crisp-edges; }
+  #cat-sprite.jump { animation: spriteJump 0.6s ease-out; }
+  @keyframes spriteJump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } 70% { transform: translateY(0); } 85% { transform: translateY(-4px); } }
+  .cat-pop { position: absolute; bottom: 28px; font-size: 14px; z-index: 3; pointer-events: none; animation: popUp 1s ease-out forwards; }
+  @keyframes popUp { 0% { transform: translateY(6px) scale(0.5); opacity: 0; } 20% { opacity: 1; transform: scale(1.15); } 100% { transform: translateY(-16px); opacity: 0; } }
+  /* --- v1.7 背景（CSS）・ぷち --- */
+  #cat-bg { position: absolute; inset: 0; z-index: 0; transition: filter 1s; }
+  #cat-bg.stray {
+    background:
+      radial-gradient(circle at 20% 9px, rgba(255,220,140,0.7) 0 3px, rgba(255,220,140,0.18) 12px, transparent 34px),
+      linear-gradient(180deg, rgba(8,12,24,0.35), rgba(8,12,24,0.7)),
+      linear-gradient(0deg, #2b2f36 0 12px, transparent 12px),
+      repeating-linear-gradient(0deg, transparent 0 9px, rgba(0,0,0,0.35) 9px 10px),
+      repeating-linear-gradient(90deg, #6b3f2a 0 22px, #5a3322 22px 23px);
+  }
+  #cat-bg.stray::before { content: ''; position: absolute; left: calc(20% - 1px); top: 10px; bottom: 12px; width: 3px; background: #23262c; }
+  #cat-bg.stray::after { content: ''; position: absolute; right: 12%; bottom: 12px; width: 32px; height: 18px; background: linear-gradient(#c89b62, #a87a45); border-top: 3px solid #dcb57f; opacity: 0.8; }
+  #cat-bg.house {
+    background:
+      radial-gradient(ellipse at 78% 35%, rgba(255,236,190,0.28), transparent 50%),
+      linear-gradient(0deg, transparent 0 13px, transparent 13px),
+      repeating-linear-gradient(90deg, #5a2d1c 0 38px, #47220f 38px 39px) bottom / 100% 13px no-repeat,
+      linear-gradient(180deg, #3d2b22, #2c1e17);
+  }
+  #cat-bg.house::before { content: ''; position: absolute; right: 10%; top: 7px; width: 46px; height: 28px; background: linear-gradient(180deg, #8fc9ff, #d5ecff); border: 3px solid #e9dcc6; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); opacity: 0.55; top: 20px; }
+  #cat-bg.house::after { content: ''; position: absolute; left: 6%; bottom: 3px; width: 40%; height: 8px; border-radius: 3px; background: repeating-linear-gradient(90deg, #d8b98a 0 3px, #c9a674 3px 6px); }
+  #cat-bg.t0 { filter: brightness(1.12); }
+  #cat-bg.t2 { filter: sepia(0.35) saturate(1.3) hue-rotate(-15deg); }
+  #cat-bg.t3 { filter: brightness(0.7) saturate(0.8) hue-rotate(15deg); }
+  #cat-bg.puchi { box-shadow: inset 0 0 20px rgba(255,215,0,0.5); }
+  .cs-top { position: relative; z-index: 2; }
+  #cat-strip .cs-top, #cat-strip .event-ticker { text-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 0 4px rgba(0,0,0,0.6); }
+  .cs-ground { z-index: 1; }
+  #cat-walker { width: 58px; height: 34px; bottom: 4px; }
+  #cat-sprite { width: 58px; height: 34px; }
+  .puchi-cutin { position: absolute; inset: 0; z-index: 55; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, rgba(255,215,0,0.35), rgba(0,0,0,0.85) 70%); animation: pcFade 3.2s ease-out forwards; }
+  .pc-rare { font-size: 18px; font-weight: 900; letter-spacing: 0.3em; color: #fff; text-shadow: 0 0 10px #ff006e, 0 0 20px #00f5d4; }
+  .pc-name { font-size: 84px; font-weight: 900; line-height: 1.1; background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; -webkit-text-stroke: 2px #fff; filter: drop-shadow(0 0 18px rgba(255,215,0,0.9)); animation: pcPop 3.2s ease-out forwards; }
+  .pc-sub { font-size: 14px; color: #fde68a; font-weight: 800; margin-top: 6px; }
+  @keyframes pcFade { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes pcPop { 0% { transform: scale(3) rotate(-10deg); } 12% { transform: scale(1) rotate(-4deg); } 18% { transform: scale(1.12) rotate(-4deg); } 26%, 100% { transform: scale(1) rotate(-4deg); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="h-left">
+      <span>🐱</span>
+      <span class="badge-age" id="ui-age">1 / 12歳</span>
+      <span class="badge-total" id="ui-total">総合 0</span>
+    </div>
+    <div class="h-btns">
+      <button class="icon-btn" id="btn-probs" title="確率表">📊</button>
+      <button class="icon-btn" id="btn-zukan" title="図鑑">🏆</button>
+      <button class="icon-btn" id="btn-deck" title="デッキ管理">📚</button>
+      <button class="icon-btn" id="btn-fsrs" title="FSRS設定">⚙️</button>
+      <button class="icon-btn" id="btn-demo" title="演出テスト">🔧</button>
+      <button class="icon-btn" id="btn-mute" title="音声切替">🔊</button>
+    </div>
+  </header>
+
+  <!-- Top: 5-Slot Multi Reel -->
+  <section id="slot-area">
+    <div class="slot-grid" id="slot-grid"></div>
+  </section>
+
+  <!-- Middle: Cat Stage -->
+  <section id="cat-strip">
+    <div id="cat-bg"></div>
+    <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
+    <div class="event-ticker" id="event-ticker">🐣 新しい猫が生まれた！</div>
+    <div class="cs-ground"><div class="age-bar" id="age-bar"></div></div>
+    <div id="cat-walker"><canvas id="cat-sprite" width="24" height="14"></canvas></div>
+  </section>
+
+  <!-- Bottom: FSRS Anki Area -->
+  <section id="anki-area">
+    <div class="anki-meta">
+      <span id="ui-queue">復習待ち: 0 / 新規: 0</span>
+      <span class="fsrs-pill" id="ui-fsrs-stat">S:- D:- R:-%</span>
+    </div>
+    <div class="card-box" id="card-box">
+      <div class="card-q" id="card-q">読み込み中...</div>
+      <div class="card-divider"></div>
+      <div class="card-a" id="card-a"></div>
+      <div class="tap-hint">タップ または Space で解答を表示</div>
+    </div>
+    <div class="anki-actions">
+      <button id="btn-show">答えを見る (Space)</button>
+      <div id="rate-btns">
+        <button class="rate-btn r-again" data-rate="1">もう一度<span id="ivl-1">10m</span></button>
+        <button class="rate-btn r-hard"  data-rate="2">難しい<span id="ivl-2">1d</span></button>
+        <button class="rate-btn r-good"  data-rate="3">普通<span id="ivl-3">3d</span></button>
+        <button class="rate-btn r-easy"  data-rate="4">簡単<span id="ivl-4">7d</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Effects -->
+  <div id="cutin-overlay"><div class="cutin-bar" id="cutin-text">⚡ 激アツ覚醒チャンス ⚡</div></div>
+  <div id="freeze-overlay">
+    <div id="freeze-text">✨ 全 開 花 フ リ ー ズ ✨</div>
+    <div style="color:#fff;margin-top:8px;font-size:13px;">全ステータス 虹 確定！！</div>
+  </div>
+</div>
+
+<!-- Modal: Result Card -->
+<div class="modal-bg" id="modal-result">
+  <div class="modal">
+    <div class="modal-h"><span>🐱 猫生結果カード</span></div>
+    <div class="modal-b" id="result-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Probabilities -->
+<div class="modal-bg" id="modal-probs">
+  <div class="modal">
+    <div class="modal-h"><span>📊 確率と設定仕様</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b">
+      <p style="color:var(--muted);font-size:12px;">同い年の猫41,000匹の1匹として12回スロットを回します。上位0.30%（123位以内）で伝説の招き猫（黒虹枠）。</p>
+      <table>
+        <thead><tr><th>色</th><th>伸び</th><th>基本確率</th></tr></thead>
+        <tbody>
+          <tr><td class="t-white">■ 白</td><td>+1〜3</td><td>55%</td></tr>
+          <tr><td class="t-blue">■ 青</td><td>+4〜6</td><td>38%</td></tr>
+          <tr><td class="t-red">■ 赤</td><td>+7〜9</td><td>5%</td></tr>
+          <tr><td class="t-gold">■ 金</td><td>+10〜13</td><td>1.7%</td></tr>
+          <tr><td class="t-rainbow">■ 虹</td><td>+15〜20</td><td>0.3%</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%</p>
+      <p style="font-weight:700;margin-top:8px;">隠し素質（設定1〜6）の振り分け</p>
+      <table>
+        <tbody>
+          <tr><td>設定1</td><td>25%</td><td>設定4</td><td>13%</td></tr>
+          <tr><td>設定2</td><td>30%</td><td>設定5</td><td>5%</td></tr>
+          <tr><td>設定3</td><td>25%</td><td>設定6</td><td>2%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Zukan -->
+<div class="modal-bg" id="modal-zukan">
+  <div class="modal">
+    <div class="modal-h"><span>🏆 転生図鑑</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b" id="zukan-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Deck -->
+<div class="modal-bg" id="modal-deck">
+  <div class="modal">
+    <div class="modal-h"><span>📚 デッキ管理</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b">
+      <div class="form-row">
+        <label>1件追加（問題 / 解答）</label>
+        <input id="in-q" placeholder="問題文">
+        <input id="in-a" placeholder="解答" style="margin-top:4px;">
+        <button class="btn-primary" id="btn-add-one">カードを追加</button>
+      </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
+        <label>一括インポート（1行ごとに <code>問題,解答</code> またはタブ区切り）</label>
+        <textarea id="in-bulk" rows="5" placeholder="民法94条2項の第三者とは？,虚偽表示の当事者及び一般承継人以外の者であって、その表示の目的につき法律上利害関係を有するに至った者"></textarea>
+        <button class="btn-primary" id="btn-add-bulk">一括インポート</button>
+      </div>
+      <div class="form-row" style="margin-top:8px;">
+        <label>ファイルから取り込み（CSV / TSV / TXT・引用符/セル内改行/BOM対応・重複は自動スキップ）</label>
+        <input type="file" id="in-file" accept=".csv,.tsv,.txt,text/plain,text/csv">
+      </div>
+      <div id="deck-count-info" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
+        <label>バックアップ（全カード・学習履歴・設定・猫生・図鑑）</label>
+        <div style="display:flex;gap:6px;"><button class="btn-sub" id="btn-export" style="flex:1">📤 書き出し</button><button class="btn-sub" id="btn-import-json" style="flex:1">📥 復元</button></div>
+        <input type="file" id="in-json" accept=".json,application/json" style="display:none">
+      </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
+        <label>カード一覧（検索・✏️編集・⏸保留・🗑削除）</label>
+        <input id="in-search" placeholder="問題・解答で検索">
+        <div id="card-list" style="margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: FSRS Settings -->
+<div class="modal-bg" id="modal-fsrs">
+  <div class="modal">
+    <div class="modal-h"><span>⚙️ FSRS-5 設定（推奨ガイド準拠）</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b">
+      <div class="form-row">
+        <label>目標定着率 Desired Retention（推奨: 0.90）</label>
+        <input type="number" id="set-ret" step="0.01" min="0.70" max="0.99">
+        <div class="warn-box" id="ret-warn">⚠️ 0.95以上に上げると復習間隔が極端に短くなり、復習量が急増します（97%未満推奨）。</div>
+      </div>
+      <div class="form-row">
+        <label>1日の新規カード上限（New cards/day）</label>
+        <input type="number" id="set-newcap" min="1" max="500">
+      </div>
+      <div class="form-row">
+        <label>学習ステップ（分・カンマ区切り）</label>
+        <input type="text" id="set-lsteps">
+      </div>
+      <div class="form-row">
+        <label>再学習ステップ（分・カンマ区切り）</label>
+        <input type="text" id="set-rsteps">
+      </div>
+      <div class="form-row">
+        <label>最大間隔（日・デフォルト36500日＝100年）</label>
+        <input type="number" id="set-maxivl" min="30" max="36500">
+      </div>
+      <button class="btn-primary" id="btn-save-fsrs">設定を保存（既存期限は再スケジュールしない）</button>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div id="fsrs-health" style="font-size:12px;color:var(--muted);"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Demo -->
+<div class="modal-bg" id="modal-demo">
+  <div class="modal">
+    <div class="modal-h"><span>🔧 演出テスト（次の1回転で確定発動）</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b">
+      <div class="demo-grid">
+        <button class="btn-sub" data-demo="red">赤ヒットストップ</button>
+        <button class="btn-sub" data-demo="gold">金ヒットストップ</button>
+        <button class="btn-sub" data-demo="rainbow">虹ヒットストップ</button>
+        <button class="btn-sub" data-demo="crack">⚡ 白→ひび割れ昇格</button>
+        <button class="btn-sub" data-demo="cutin">斜めカットイン</button>
+        <button class="btn-sub" data-demo="rush">🔥 覚醒RUSH突入</button>
+        <button class="btn-sub" data-demo="freeze">✨ ロングフリーズ</button>
+        <button class="btn-sub" data-demo="set6">設定6で即転生</button>
+        <button class="btn-sub" data-demo="puchi">👑 ぷち降臨</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'cat_life_anki_fsrs_v1';
+  const DAY_START_HOUR = 4; // 学習日の区切り（午前4時・端末のローカル時刻）
+  const STATS_DEF = [
+    { name: '毛並み', tag: '得意' },
+    { name: '俊敏',   tag: '' },
+    { name: '甘え',   tag: '' },
+    { name: '狩猟',   tag: '' },
+    { name: '我慢',   tag: '苦手' }
+  ];
+  const TIERS = [
+    { key: 'white',   label: '白', min: 1,  max: 3,  base: 55.0 },
+    { key: 'blue',    label: '青', min: 4,  max: 6,  base: 38.0 },
+    { key: 'red',     label: '赤', min: 7,  max: 9,  base: 5.0  },
+    { key: 'gold',    label: '金', min: 10, max: 13, base: 1.7  },
+    { key: 'rainbow', label: '虹', min: 15, max: 20, base: 0.3  }
+  ];
+  const SETTING_WEIGHTS = [25, 30, 25, 13, 5, 2]; // 設定1〜6
+
+  // FSRS-5 default weights (w0..w18)
+  const W = [
+    0.40255, 1.18385, 3.173, 15.69105,
+    7.1949, 0.5345, 1.4604, 0.0046,
+    1.54575, 0.1192, 1.01925, 1.9395,
+    0.11, 0.29605, 2.2698, 0.2315,
+    2.9898, 0.51655, 0.6621
+  ];
+  const DECAY = -0.5;
+  const FACTOR = 19 / 81;
+
+  const SAMPLE_CARDS = [
+    ['FSRSにおける「Again」と「Hard」の使い分けは？', 'Again＝想起失敗（忘れた・間違い）\nHard＝苦労したが正しく思い出せた'],
+    ['FSRSの推奨「目標定着率（Desired retention）」の出発点は？', '0.90（90%）。95%以上に上げると復習量が急増する。'],
+    ['民法94条2項の類推適用が認められる3要件（権利外観法理）は？', '①虚偽の外観の存在\n②真の権利者の帰責性\n③第三者の信頼（善意・場合により無過失）'],
+    ['憲法13条の「幸福追求権」から導かれる新しい人権の代表例は？', 'プライバシー権、肖像権、自己決定権など'],
+    ['刑法における「実行の着手」の判断基準（実質的客観説）は？', '構成要件的結果発生の現実的危険性が生じた時点'],
+    ['物権的請求権の3つの類型は？', '返還請求権、妨害排除請求権、妨害予防請求権'],
+    ['同時履行の抗弁権（民法533条）の効果は？', '相手方が債務の履行を提供するまで自己の債務の履行を拒絶できる（履行遅滞にならない）'],
+    ['即時取得（民法192条）の対象となるものは？', '動産（不動産や登録自動車などは対象外）']
+  ];
+
+  // --- Audio (Web Audio API) ---
+  let audioCtx = null;
+  let muted = false;
+  function getAudio() {
+    if (muted) return null;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur, type = 'triangle', vol = 0.08, delay = 0) {
+    const ctx = getAudio(); if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  function playTierSfx(tierKey) {
+    if (tierKey === 'gray') { beep(120, 0.12, 'sawtooth', 0.05); return; }
+    if (tierKey === 'white') { beep(340, 0.07, 'triangle', 0.06); return; }
+    if (tierKey === 'blue') { beep(440, 0.09, 'triangle', 0.08); return; }
+    if (tierKey === 'green') { beep(523, 0.11, 'triangle', 0.09); beep(659, 0.12, 'triangle', 0.08, 0.05); return; }
+    if (tierKey === 'red') {
+      beep(220, 0.15, 'sawtooth', 0.12); beep(659, 0.2, 'square', 0.1, 0.04); beep(880, 0.25, 'triangle', 0.11, 0.08);
+    } else if (tierKey === 'gold') {
+      [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.22, 'triangle', 0.12, i * 0.045));
+    } else if (tierKey === 'rainbow') {
+      [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => beep(f, 0.3, 'square', 0.11, i * 0.04));
+    }
+  }
+
+  // --- State ---
+  let state = loadState();
+  let currentCard = null;
+  let isRevealed = false;
+  let isSpinning = false;
+  let pendingDisplay = null;   // 表示中（未完了）のスピン計画
+  let displayTimers = [];
+  let demoForce = null;
+  let undoStack = [];
+  let lastRatedId = null;
+  let saveWarned = false;
+  let shown = { stats: [0, 0, 0, 0, 0], age: 0, rush: false }; // 画面に見せている猫の状態（演出が終わるまで確定値を隠す）
+  function syncShown() {
+    shown = { stats: [...state.life.stats], age: state.life.age, rush: state.life.rush };
+  }
+  syncShown();
+
+  function toast(msg) {
+    let t = document.getElementById('toast');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'toast';
+      t.style.cssText = 'position:fixed;left:50%;top:48px;transform:translateX(-50%);background:#111827;border:1px solid #f59e0b;color:#fde68a;padding:8px 14px;border-radius:10px;font-size:12px;z-index:100;max-width:90%;text-align:center';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 3500);
+  }
+
+  function defaultState() {
+    const now = Date.now();
+    return {
+      settings: {
+        retention: 0.90,
+        newCap: 20,
+        lSteps: [1, 10],
+        rSteps: [10],
+        maxInterval: 36500
+      },
+      stats: { totalReviews: 0, againCount: 0, hardCount: 0, newToday: 0, lastDay: todayStr() },
+      life: createNewLife(1),
+      zukan: [],
+      revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
+      cards: SAMPLE_CARDS.map((c, i) => makeCard(c[0], c[1], now + i))
+    };
+  }
+  function dayKey(ts = Date.now()) {
+    const d = new Date(ts - DAY_START_HOUR * 3600000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function nextDayStart(ts = Date.now()) {
+    const d = new Date(ts - DAY_START_HOUR * 3600000); d.setHours(0, 0, 0, 0);
+    return d.getTime() + 86400000 + DAY_START_HOUR * 3600000;
+  }
+  function todayStr() { return dayKey(); }
+  function makeCard(q, a, id = Date.now() + Math.random()) {
+    return { id, q, a, state: 'new', step: 0, s: 0, d: 0, reps: 0, lapses: 0, due: 0, lastReview: 0 };
+  }
+  function rollSetting() {
+    const r = Math.random() * 100;
+    let acc = 0;
+    for (let i = 0; i < SETTING_WEIGHTS.length; i++) {
+      acc += SETTING_WEIGHTS[i];
+      if (r < acc) return i + 1;
+    }
+    return 1;
+  }
+  function createNewLife(num, forcedSetting = null, forcePuchi = false) {
+    const puchi = forcePuchi || Math.random() < 0.0005;            // ウルトラレア「ぷち」0.05%
+    const setting = puchi ? 6 : (forcedSetting || rollSetting());
+    const houseRate = [0.30, 0.35, 0.40, 0.45, 0.55, 0.65][setting - 1]; // 素質が高いほど家猫
+    const origin = puchi || Math.random() < houseRate ? 'house' : 'stray';
+    return {
+      num, age: 0, setting,
+      stats: puchi ? [8, 6, 10, 5, 6] : [0, 0, 0, 0, 0],
+      rush: false, goldCount: 0, rainbowCount: 0,
+      puchi, origin, home: origin === 'house', adoptAge: 2 + Math.floor(Math.random() * 4),
+      coat: puchi ? 'puchi' : Math.floor(Math.random() * 7),
+      events: []
+    };
+  }
+  function loadState() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* storage disabled */ }
+    if (!raw) return defaultState();
+    try {
+      const s = JSON.parse(raw);
+      const d = defaultState();
+      const m = {
+        ...d, ...s,
+        settings: { ...d.settings, ...s.settings },
+        stats: { ...d.stats, ...s.stats },
+        life: { ...d.life, ...s.life },
+        zukan: Array.isArray(s.zukan) ? s.zukan : [],
+        cards: Array.isArray(s.cards) ? s.cards : d.cards,
+        lockedPlan: s.lockedPlan || null,
+        v: 2
+      };
+      if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
+      if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.lastDay = todayStr(); }
+      return m;
+    } catch (e) {
+      try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+      setTimeout(() => toast('⚠️ 保存データを読めず初期化しました（破損データは別キーに退避済み）'), 300);
+      return defaultState();
+    }
+  }
+  function saveState() {
+    try {
+      state.v = 2;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      if (!saveWarned) {
+        saveWarned = true;
+        toast('⚠️ 保存に失敗しました（容量超過/プライベートモードの可能性）。進行は保存されません');
+      }
+      return false;
+    }
+  }
+
+  // --- FSRS-5 Engine ---
+  function clampD(d) { return Math.min(10, Math.max(1, d)); }
+  function retrievability(elapsedDays, s) {
+    if (!s || s <= 0) return 0;
+    return Math.pow(1 + FACTOR * elapsedDays / s, DECAY);
+  }
+  function nextIntervalDays(s, retention, maxIvl) {
+    const ivl = (s / FACTOR) * (Math.pow(retention, 1 / DECAY) - 1);
+    return Math.min(maxIvl, Math.max(1, Math.round(ivl)));
+  }
+  function initStability(rating) { return Math.max(0.1, W[rating - 1]); }
+  function initDifficulty(rating) { return clampD(W[4] - Math.exp(W[5] * (rating - 1)) + 1); }
+  function nextDifficulty(d, rating) {
+    const d0 = initDifficulty(4);
+    const next = d + (-W[6] * (rating - 3)) * (10 - d) / 9; // FSRS-5 線形ダンピング
+    return clampD(W[7] * d0 + (1 - W[7]) * next);
+  }
+  function nextRecallStability(d, s, r, rating) {
+    const hardPenalty = rating === 2 ? W[15] : 1;
+    const easyBonus = rating === 4 ? W[16] : 1;
+    return s * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(s, -W[9]) * (Math.exp((1 - r) * W[10]) - 1) * hardPenalty * easyBonus);
+  }
+  function nextForgetStability(d, s, r) {
+    return W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]);
+  }
+  function sameDayStability(s, rating) {
+    return s * Math.exp(W[17] * (rating - 3 + W[18]));
+  }
+
+  function dayStart(ts) { return nextDayStart(ts) - 86400000; }
+  function previewSchedule(card, rating, now = Date.now()) {
+    const cfg = state.settings;
+    const copy = { ...card };
+    const DAY = 86400000, MIN = 60000;
+    const ivl = s => nextIntervalDays(s, cfg.retention, cfg.maxInterval);
+    const toReview = days => { copy.state = 'review'; copy.due = dayStart(now) + days * DAY; return { card: copy, label: formatDays(days) }; };
+
+    if (copy.state === 'new' || copy.state === 'learning') {
+      if (copy.state === 'new') { copy.s = initStability(rating); copy.d = initDifficulty(rating); }
+      else { copy.s = sameDayStability(copy.s, rating); copy.d = nextDifficulty(copy.d, rating); }
+      if (rating === 1) {
+        copy.state = 'learning'; copy.step = 0;
+        const m = cfg.lSteps[0] || 1;
+        copy.due = now + m * MIN;
+        return { card: copy, label: `${m}m` };
+      }
+      if (rating === 2) {
+        copy.state = 'learning';
+        const m = Math.max(1, Math.round((cfg.lSteps[copy.step] || 5) * 1.5));
+        copy.due = now + m * MIN;
+        return { card: copy, label: `${m}m` };
+      }
+      if (rating === 3 && copy.step + 1 < cfg.lSteps.length) {
+        copy.state = 'learning'; copy.step += 1;
+        const m = cfg.lSteps[copy.step];
+        copy.due = now + m * MIN;
+        return { card: copy, label: `${m}m` };
+      }
+      return toReview(ivl(copy.s));
+    }
+
+    if (copy.state === 'relearning') {
+      copy.s = sameDayStability(copy.s, rating); copy.d = nextDifficulty(copy.d, rating);
+      if (rating === 1) {
+        const m = cfg.rSteps[0] || 10;
+        copy.due = now + m * MIN;
+        return { card: copy, label: `${m}m` };
+      }
+      return toReview(ivl(copy.s));
+    }
+
+    // Review: S は更新前のDで計算。同じ学習日の再レビューは短期安定性の式
+    const elapsed = Math.max(0, (now - copy.lastReview) / DAY);
+    const sameDay = dayKey(copy.lastReview) === dayKey(now);
+    const oldD = copy.d, oldS = copy.s;
+    const r = retrievability(elapsed, oldS);
+    const sFor = g => sameDay ? sameDayStability(oldS, g)
+      : g === 1 ? Math.max(0.1, nextForgetStability(oldD, oldS, r)) : nextRecallStability(oldD, oldS, r, g);
+    copy.d = nextDifficulty(oldD, rating);
+    copy.s = sFor(rating);
+    if (rating === 1) {
+      copy.lapses += 1; copy.state = 'relearning'; copy.step = 0;
+      const m = cfg.rSteps[0] || 10;
+      copy.due = now + m * MIN;
+      return { card: copy, label: `${m}m` };
+    }
+    // 丸め後に Hard < Good < Easy を保証（S/Dは変えない）
+    const iv = { 2: ivl(sFor(2)), 3: ivl(sFor(3)), 4: ivl(sFor(4)) };
+    iv[2] = Math.min(iv[2], iv[3]);
+    iv[3] = Math.min(cfg.maxInterval, Math.max(iv[3], iv[2] + 1));
+    iv[4] = Math.min(cfg.maxInterval, Math.max(iv[4], iv[3] + 1));
+    return toReview(iv[rating]);
+  }
+
+  function formatDays(d) {
+    if (d < 30) return `${d}d`;
+    if (d < 365) return `${(d / 30).toFixed(1)}mo`;
+    return `${(d / 365).toFixed(1)}y`;
+  }
+
+  function rollDay() {
+    if (state.stats.lastDay !== todayStr()) { state.stats.newToday = 0; state.stats.lastDay = todayStr(); }
+  }
+  function pickNextCard() {
+    rollDay();
+    const now = Date.now();
+    const cards = state.cards.filter(c => !c.suspended);
+    const dueCards = cards.filter(c => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due);
+    const newCards = cards.filter(c => c.state === 'new');
+    const canNew = state.stats.newToday < state.settings.newCap;
+
+    document.getElementById('ui-queue').textContent =
+      `復習待ち: ${dueCards.length} / 新規: ${newCards.length} (本日新規 ${state.stats.newToday}/${state.settings.newCap})`;
+
+    const due = dueCards.find(c => c.id !== lastRatedId) || dueCards[0];
+    if (due) return due;
+    if (canNew && newCards.length > 0) return newCards[0];
+    // 学習中カードのみ20分先まで前倒し（直前のカードは除く）。新規上限は絶対に超えない
+    const ahead = cards.filter(c => (c.state === 'learning' || c.state === 'relearning')
+      && c.due <= now + 20 * 60000 && c.id !== lastRatedId).sort((a, b) => a.due - b.due);
+    return ahead[0] || null;
+  }
+
+  // --- Slot Logic & Rendering ---
+  function initSlotDOM() {
+    const grid = document.getElementById('slot-grid');
+    grid.innerHTML = '';
+    STATS_DEF.forEach((st, i) => {
+      const tagHtml = st.tag ? `<span class="reel-tag ${st.tag === '得意' ? 'tag-good' : 'tag-weak'}">${st.tag}</span>` : '';
+      const el = document.createElement('div');
+      el.className = 'reel-card';
+      el.dataset.idx = i;
+      el.innerHTML = `
+        <div class="reel-head">
+          <span>${st.name} ${tagHtml}</span>
+          <span class="reel-stat-val" id="stat-val-${i}">${shown.stats[i]}</span>
+        </div>
+        <div class="reel-window" id="reel-win-${i}">
+          <div class="reel-strip" id="reel-strip-${i}">
+            <div class="reel-cell t-gray">-</div>
+          </div>
+        </div>`;
+      grid.appendChild(el);
+    });
+    updateLifeHeader();
+  }
+
+  // --- 順位：同じ抽選ロジックで41,000匹をシード固定で擬似生成し、同年齢の総合値と比較 ---
+  let RANK_TABLE = null;
+  function mulberry32(a) {
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  function buildRankTable() {
+    const rng = mulberry32(20261209), N = 41000;
+    const tables = Array.from({ length: 13 }, () => new Int32Array(N));
+    for (let n = 0; n < N; n++) {
+      let r = rng() * 100, acc = 0, setting = 1;
+      for (let i = 0; i < 6; i++) { acc += SETTING_WEIGHTS[i]; if (r < acc) { setting = i + 1; break; } }
+      let rush = false, total = 0;
+      for (let age = 1; age <= 12; age++) {
+        const freeze = rng() < 0.004;
+        const enter = !rush && !freeze && rng() < 0.08;
+        const stay = rush && rng() < 0.72;
+        const ctx = { setting, rush, rng };
+        const res = [];
+        for (let i = 0; i < 5; i++) res.push(rollTierForSlot(i, freeze ? 'rainbow' : null, ctx));
+        if (!freeze && rng() < 0.025) {
+          const g = res.findIndex(x => x.key === 'white');
+          if (g !== -1) res[g] = rollTierForSlot(g, rng() < 0.1 ? 'rainbow' : 'red', ctx);
+        }
+        for (const x of res) total += x.val;
+        rush = enter || stay;
+        tables[age][n] = total;
+      }
+    }
+    tables.forEach(t => t.sort());
+    return tables;
+  }
+  function estimateRank(total, age, force = false) {
+    if (!age) return '---';
+    if (!RANK_TABLE) { if (!force) return '…'; RANK_TABLE = buildRankTable(); }
+    const t = RANK_TABLE[Math.min(12, age)];
+    let lo = 0, hi = t.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] <= total) lo = m + 1; else hi = m; }
+    return Math.min(41000, t.length - lo + 1).toLocaleString();
+  }
+  function erf(x) {
+    const sign = x >= 0 ? 1 : -1;
+    x = Math.abs(x);
+    const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+    const t = 1 / (1 + p * x);
+    const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    return sign * y;
+  }
+
+  function updateLifeHeader() {
+    const total = shown.stats.reduce((a, b) => a + b, 0);
+    document.getElementById('ui-age').textContent = `${shown.age} / 12歳`;
+    document.getElementById('ui-total').textContent = `総合 ${total}`;
+    document.getElementById('ui-life-info').textContent =
+      `第${state.life.num}生 ／ 41,000匹中 ${estimateRank(total, shown.age)}位`;
+    document.getElementById('slot-area').classList.toggle('rush-mode', shown.rush);
+    renderCatPanel();
+    shown.stats.forEach((v, i) => {
+      const el = document.getElementById(`stat-val-${i}`);
+      if (el) el.textContent = v;
+    });
+  }
+
+  function rollTierForSlot(slotIdx, forcedTier = null, ctx = null) {
+    const R = ctx ? ctx.rng : Math.random;
+    const setting = ctx ? ctx.setting : state.life.setting;
+    const rush = ctx ? ctx.rush : state.life.rush;
+    if (forcedTier) {
+      const t = TIERS.find(x => x.key === forcedTier);
+      return { ...t, val: t.min + Math.floor(R() * (t.max - t.min + 1)) };
+    }
+    const settingMult = [0.72, 0.88, 1.0, 1.22, 1.55, 2.05][setting - 1];
+    const rushMult = rush ? 2.2 : 1.0;
+    const slotMult = slotIdx === 0 ? 1.25 : (slotIdx === 4 ? 0.8 : 1.0);
+    const weights = TIERS.map((t, idx) => {
+      if (t.key === 'white') return t.base / (rush ? 1.8 : 1);
+      if (t.key === 'blue') return t.base;
+      return t.base * settingMult * rushMult * slotMult; // 赤・金・虹は設定/RUSH/得意枠で変動
+    });
+    let r = R() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < TIERS.length; i++) {
+      r -= weights[i];
+      if (r <= 0) { const t = TIERS[i]; return { ...t, val: t.min + Math.floor(R() * (t.max - t.min + 1)) }; }
+    }
+    return { ...TIERS[0], val: 1 };
+  }
+
+  // --- 抽選(確定) と 演出(表示) の分離 ---
+  function rollPlan(force) {
+    const life = state.life;
+    const isFreeze = force === 'freeze' || (!force && Math.random() < 0.004);
+    const enterRush = force === 'rush' || (!life.rush && !isFreeze && Math.random() < 0.08);
+    const stayRush = life.rush && Math.random() < 0.72;
+    const willRush = enterRush || stayRush;
+    const isCutin = force === 'cutin' || (!isFreeze && (enterRush || Math.random() < 0.035));
+
+    const results = STATS_DEF.map((_, i) => {
+      if (isFreeze) return rollTierForSlot(i, 'rainbow');
+      if (force === 'red' && i === 0) return rollTierForSlot(i, 'red');
+      if (force === 'gold' && i === 0) return rollTierForSlot(i, 'gold');
+      if (force === 'rainbow' && i === 0) return rollTierForSlot(i, 'rainbow');
+      return rollTierForSlot(i);
+    });
+
+    let crackIdx = -1;
+    if (force === 'crack') {
+      crackIdx = 0;
+      results[0] = rollTierForSlot(0, Math.random() < 0.35 ? 'rainbow' : 'gold');
+    } else if (!isFreeze && Math.random() < 0.025) {
+      const gIdx = results.findIndex(r => r.key === 'white');
+      if (gIdx !== -1) {
+        crackIdx = gIdx;
+        results[gIdx] = rollTierForSlot(gIdx, Math.random() < 0.1 ? 'rainbow' : 'red');
+      }
+    }
+    return { results, crackIdx, isFreeze, isCutin, enterRush, willRush, demo: !!force, adoptRoll: Math.random() };
+  }
+
+  function completeLife() {
+    const life = state.life;
+    if (life.done) return;
+    const total = life.stats.reduce((a, b) => a + b, 0);
+    const rankNum = parseInt(estimateRank(total, 12, true).replace(/,/g, ''), 10) || 20000;
+    const pct = (rankNum / 41000) * 100;
+    let title = '路地裏の野良猫', frame = '';
+    if (rankNum <= 123) { title = '伝説の招き猫（上位0.30%）'; frame = 'frame-blackrainbow'; }
+    else if (pct <= 2) { title = '王宮の看板猫'; frame = 'frame-rainbow'; }
+    else if (pct <= 12) { title = '商店街のボス猫'; frame = 'frame-gold'; }
+    else if (pct <= 35) { title = '幸せな飼い猫'; frame = 'frame-blue'; }
+    if (life.puchi) { title = '👑 ぷち（ULTRA RARE）／' + title; frame = 'frame-blackrainbow'; }
+    life.done = true;
+    life.result = { title, frame, total, rank: rankNum };
+    state.zukan.unshift({
+      num: life.num, title, total, rank: rankNum, setting: life.setting, frame,
+      date: new Date().toLocaleDateString('ja-JP')
+    });
+    if (state.zukan.length > 50) state.zukan.pop();
+  }
+
+  function applyPlan(plan) {
+    const life = state.life;
+    plan.results.forEach((r, i) => {
+      life.stats[i] += r.val;
+      if (r.key === 'gold') life.goldCount++;
+      if (r.key === 'rainbow') life.rainbowCount++;
+    });
+    life.age += 1;
+    (life.events = life.events || []).push(plan.event = makeEvent(plan, life.age));
+    if (life.origin === 'stray' && !life.home && (life.age === life.adoptAge || life.age === life.adoptAge + 3)) {
+      const p = Math.min(0.75, 0.25 + life.stats[2] * 0.01);          // 甘えが高いほど拾われやすい
+      if ((plan.adoptRoll ?? Math.random()) < p) {
+        life.home = true; life.adoptedAge = life.age;
+        plan.event.t = '🏠 やさしい家族に拾われた！ 今日から家猫'; plan.event.adopt = true;
+      }
+    }
+    life.rush = plan.willRush;
+    if (life.age >= 12) completeLife();
+  }
+
+  function cancelDisplay() {
+    displayTimers.forEach(clearTimeout); displayTimers = [];
+    document.getElementById('freeze-overlay').style.display = 'none';
+    document.getElementById('cutin-overlay').style.display = 'none';
+    pendingDisplay = null; isSpinning = false;
+  }
+  function finishDisplay() {
+    if (!pendingDisplay) return;
+    const plan = pendingDisplay;
+    cancelDisplay();
+    plan.results.forEach((res, i) => renderStaticReel(i, res));
+    const before = shown.stats.reduce((a, b) => a + b, 0);
+    syncShown(); updateLifeHeader();
+    const after = shown.stats.reduce((a, b) => a + b, 0);
+    if (after > before) popGain(before, after);
+    catEvent(plan.event || makeEvent(plan, shown.age));
+    if (state.life.done) showResultModal();
+  }
+
+  function triggerSpin() {
+    finishDisplay();                          // 前回転の表示を即確定（爆速消化）
+    if (state.life.done) return null;         // 12歳完了後は回さない
+    const locked = state.lockedPlan; state.lockedPlan = null;
+    const force = locked ? null : demoForce;
+    if (!locked) demoForce = null;
+    const plan = locked || rollPlan(force);
+    if (!plan.demo) applyPlan(plan);          // 抽選結果は演出前に確定（保存は呼び出し側）
+    playPlan(plan);
+    return plan.demo ? null : plan;
+  }
+
+  function playPlan(plan) {
+    isSpinning = true; pendingDisplay = plan;
+    const { results, crackIdx, isFreeze, isCutin, enterRush } = plan;
+    const T = (fn, ms) => displayTimers.push(setTimeout(fn, ms));
+    const appEl = document.getElementById('app');
+    const HIGH = ['red', 'gold', 'rainbow'];
+    const shake = big => { appEl.classList.remove('screen-shake', 'screen-shake-big'); void appEl.offsetWidth; appEl.classList.add(big ? 'screen-shake-big' : 'screen-shake'); };
+    const highCount = results.filter((r, i) => HIGH.includes(r.key) && i !== crackIdx).length;
+    const reach = highCount >= 2 || results.some(r => r.key === 'rainbow') || Math.random() < 0.06; // ガセリーチあり
+    const rnd = n => Array.from({ length: n }, () => {
+      const t = TIERS[Math.floor(Math.random() * TIERS.length)];
+      return `<div class="reel-cell t-${t.key}">+${t.min}</div>`;
+    }).join('');
+    const startDelay = isFreeze ? 1100 : (isCutin ? (enterRush ? 1800 : 650) : 0);
+    if (isFreeze) {
+      const ov = document.getElementById('freeze-overlay');
+      ov.style.display = 'flex'; beep(110, 0.8, 'sawtooth', 0.14);
+      T(() => { ov.style.display = 'none'; }, 1050);
+    } else if (isCutin) {
+      const ov = document.getElementById('cutin-overlay');
+      document.getElementById('cutin-text').textContent = enterRush ? '🔥 覚醒キャットRUSH突入 🔥' : '⚡ 激アツ覚醒チャンス ⚡';
+      ov.style.display = 'flex'; beep(880, 0.25, 'square', 0.1);
+      T(() => { ov.style.display = 'none'; }, 800);
+      if (enterRush) T(rushTitle, 650);
+    }
+    T(() => {
+      beep(140, 0.25, 'sawtooth', 0.09); beep(420, 0.15, 'square', 0.05, 0.06); // レバーON
+      let stopped = 0, tickN = 0;
+      const tick = () => {                      // ジャラジャラ回転音
+        if (pendingDisplay !== plan || stopped >= 5) return;
+        beep(620 + (tickN++ % 6) * 55, 0.02, 'square', 0.022); T(tick, 65);
+      };
+      tick();
+      let endAt = 0;
+      results.forEach((res, i) => {
+        const cardEl = document.querySelector(`.reel-card[data-idx="${i}"]`);
+        const winEl = document.getElementById(`reel-win-${i}`);
+        const stripEl = document.getElementById(`reel-strip-${i}`);
+        cardEl.className = 'reel-card';
+        winEl.classList.add('spinning');
+        const loop = rnd(10);
+        stripEl.style.transition = 'none'; stripEl.style.transform = '';
+        stripEl.innerHTML = loop + loop;
+        stripEl.classList.remove('looping-slow'); stripEl.classList.add('looping');
+        const isReach = reach && i >= 3;
+        const hi = HIGH.includes(res.key) && i !== crackIdx;
+        const stopAt = 650 + i * 230 + (isReach ? 1100 * (i - 2) : 0);
+        endAt = Math.max(endAt, stopAt + 1050 + (i === crackIdx ? 900 : 0));
+        if (isReach) T(() => {
+          stripEl.classList.replace('looping', 'looping-slow');
+          cardEl.classList.add('reach-glow', `pre-${hi ? res.key : 'other'}`);
+          if (i === 3) {
+            const bn = document.createElement('div');
+            bn.className = 'reach-banner'; bn.textContent = '⚡ リ ー チ ⚡';
+            document.getElementById('slot-area').appendChild(bn);
+            setTimeout(() => bn.remove(), 1200);
+          }
+          beep(70, 0.3, 'sine', 0.18); beep(70, 0.3, 'sine', 0.18, 0.35); // 心音
+        }, stopAt - 1000);
+        T(() => {
+          stripEl.classList.remove('looping', 'looping-slow');
+          const initial = (i === crackIdx) ? { ...TIERS[0], val: 1 } : res;
+          const PRE = 8;
+          stripEl.innerHTML = rnd(PRE) + `<div class="reel-cell t-${initial.key}">+${initial.val}<small>${initial.label}</small></div>`;
+          const off = (winEl.clientHeight - 76) / 2;
+          stripEl.style.transition = 'none';
+          stripEl.style.transform = `translateY(${off}px)`;
+          void stripEl.offsetWidth;
+          const dur = hi ? 650 : 380;
+          stripEl.style.transition = `transform ${dur}ms cubic-bezier(0.12, 0.9, 0.25, 1.28)`;
+          stripEl.style.transform = `translateY(${off - PRE * 76}px)`;
+          T(() => {
+            stopped++;
+            winEl.classList.remove('spinning');
+            cardEl.classList.remove('reach-glow', 'pre-red', 'pre-gold', 'pre-rainbow', 'pre-other');
+            beep(240 + i * 40, 0.05, 'square', 0.07);   // ガコッ
+            if (hi) {
+              cardEl.classList.add('hitstop'); beep(180, 0.18, 'sawtooth', 0.08);
+              T(() => {
+                cardEl.classList.remove('hitstop'); cardEl.classList.add(`land-${res.key}`);
+                playTierSfx(res.key); shake(res.key !== 'red'); burst(cardEl, res.key);
+                flashColor(res.key);
+              }, 280);
+            } else {
+              playTierSfx(initial.key);
+              if (res.key === 'blue' && i !== crackIdx) cardEl.classList.add('land-blue');
+              if (i === crackIdx) {
+                T(() => {
+                  cardEl.classList.add('cracking', 'hitstop'); beep(1200, 0.12, 'sawtooth', 0.12);
+                  T(() => {
+                    cardEl.classList.remove('cracking', 'hitstop');
+                    renderStaticReel(i, res); playTierSfx(res.key); shake(true); burst(cardEl, res.key);
+                    flashColor(res.key);
+                  }, 380);
+                }, 360);
+              }
+            }
+          }, dur);
+        }, stopAt);
+      });
+      T(finishDisplay, endAt);
+    }, startDelay);
+  }
+
+  function burst(cardEl, key) {
+    const set = key === 'rainbow' ? ['🌈', '✨', '⭐', '💎', '🐱'] : key === 'gold' ? ['🪙', '✨', '💰'] : ['🔥', '💥'];
+    const n = key === 'rainbow' ? 22 : key === 'gold' ? 16 : 10;
+    const app = document.getElementById('app');
+    const a = app.getBoundingClientRect(), c = cardEl.getBoundingClientRect();
+    for (let k = 0; k < n; k++) {
+      const s = document.createElement('span');
+      s.className = 'burst'; s.textContent = set[k % set.length];
+      s.style.left = (c.left - a.left + c.width / 2 - 10) + 'px';
+      s.style.top = (c.top - a.top + c.height / 2 - 10) + 'px';
+      const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 110;
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', Math.sin(ang) * dist - 40 + 'px');
+      s.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
+      app.appendChild(s);
+      setTimeout(() => s.remove(), 1000);
+    }
+  }
+  function flashColor(key) {
+    const f = document.createElement('div');
+    if (key === 'rainbow') f.className = 'rainbow-flash';
+    else { f.className = 'color-flash'; f.style.setProperty('--fc', key === 'gold' ? 'rgba(245,158,11,0.65)' : 'rgba(239,68,68,0.6)'); }
+    document.getElementById('app').appendChild(f);
+    setTimeout(() => f.remove(), 800);
+  }
+  function popGain(before, after) {
+    const el = document.getElementById('ui-total'), app = document.getElementById('app');
+    const g = after - before, a = app.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const p = document.createElement('div');
+    p.className = 'gain-pop' + (g >= 30 ? ' big' : ''); p.textContent = `+${g}`;
+    p.style.left = (r.left - a.left + r.width / 2) + 'px'; p.style.top = (r.bottom - a.top + 2) + 'px';
+    app.appendChild(p); setTimeout(() => p.remove(), 1200);
+    const t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 550);
+      el.textContent = `総合 ${Math.round(before + g * (1 - Math.pow(1 - k, 3)))}`;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function rushTitle() {
+    const area = document.getElementById('slot-area');
+    const t = document.createElement('div');
+    t.className = 'rush-title'; t.innerHTML = '覚醒<br>キャットRUSH<small>金と虹が出やすくなる</small>';
+    area.appendChild(t); setTimeout(() => t.remove(), 1700);
+    burst(area, 'rainbow'); burst(area, 'gold');
+    [523, 659, 784, 1046, 1318].forEach((f, i) => beep(f, 0.25, 'square', 0.1, 0.05 + i * 0.07));
+  }
+
+  function renderStaticReel(i, res) {
+    const cardEl = document.querySelector(`.reel-card[data-idx="${i}"]`);
+    const winEl = document.getElementById(`reel-win-${i}`);
+    const stripEl = document.getElementById(`reel-strip-${i}`);
+    winEl.classList.remove('spinning');
+    stripEl.classList.remove('looping', 'looping-slow');
+    cardEl.className = 'reel-card' + (['blue', 'red', 'gold', 'rainbow'].includes(res.key) ? ` land-${res.key}` : '');
+    stripEl.style.transition = 'none';
+    stripEl.style.transform = `translateY(${(winEl.clientHeight - 76) / 2}px)`;
+    stripEl.innerHTML = `<div class="reel-cell t-${res.key}">+${res.val}<small>${res.label}</small></div>`;
+  }
+
+  // --- 猫の成長パネル・イベント ---
+  const TIER_ORDER = ['white', 'blue', 'red', 'gold', 'rainbow'];
+  const STAGES = [[0, '🐣', '誕生'], [1, '🐱', '子猫期'], [4, '😺', 'やんちゃ期'], [7, '😼', '青春期'], [10, '😸', '円熟期']];
+  const EVENT_ICON = ['✨', '💨', '💕', '🐟', '🧘'];
+  const EVENT_TEXT = [
+    ['日なたで毛づくろい', 'ブラッシングでツヤツヤに', '猫雑誌の表紙を飾った！', '毛並みコンテストで優勝！', '伝説の銀毛に覚醒…！！'],
+    ['虫を追いかけ回した', '塀の上を全力疾走', 'カラスを撃退した！', '町内最速の称号を獲得！', '残像が見える速さに…！！'],
+    ['ゴロゴロ喉を鳴らした', '膝の上を独占した', '近所中のアイドルに！', '猫カフェのセンターに抜擢！', '人類を完全に掌握…！！'],
+    ['おもちゃのネズミを捕獲', 'スズメに忍び寄った', '魚屋からサンマを奪取！', '大物ネズミを仕留めた！', '池のヌシを釣り上げた…！！'],
+    ['お風呂をちょっと耐えた', '病院で一度も鳴かなかった', '爪切りを完全に耐えきった！', '動物病院の英雄になった！', '無の境地に到達…！！']
+  ];
+  const tierIdx = k => Math.max(0, TIER_ORDER.indexOf(k));
+  function makeEvent(plan, age) {
+    let bi = 0;
+    plan.results.forEach((r, i) => {
+      const a = tierIdx(r.key), b = tierIdx(plan.results[bi].key);
+      if (a > b || (a === b && r.val > plan.results[bi].val)) bi = i;
+    });
+    const r = plan.results[bi];
+    let t = `${EVENT_ICON[bi]} ${EVENT_TEXT[bi][tierIdx(r.key)]} ${STATS_DEF[bi].name}+${r.val}`;
+    if (plan.isFreeze) t = '🌸 全ステータス開花！！ 奇跡の1年';
+    else if (plan.enterRush) t = `🔥 覚醒！ ${t}`;
+    return { a: age, t, k: plan.isFreeze ? 'rainbow' : r.key, v: r.val };
+  }
+  function catTitle(rankStr) {
+    const r = parseInt(String(rankStr).replace(/,/g, ''), 10); if (!r) return '';
+    const p = r / 41000 * 100;
+    return r <= 123 ? '伝説の招き猫' : p <= 2 ? '王宮の看板猫' : p <= 12 ? '商店街のボス猫' : p <= 35 ? '幸せな飼い猫' : '路地裏の野良猫';
+  }
+  function renderCatPanel() {
+    const life = state.life, age = shown.age, st = [...STAGES].reverse().find(s => age >= s[0]);
+    const home = life.origin !== 'stray' || (life.home && age >= (life.adoptedAge || 0));
+    if (walker.home !== home) { walker.home = home; walker.frame = -1; }
+    document.getElementById('cat-stage').textContent = `${life.puchi ? '👑ぷち・' : ''}${age}歳・${st[2]}・${home ? '🏠家猫' : '🌙野良'}`;
+    const total = shown.stats.reduce((a, b) => a + b, 0);
+    document.getElementById('cat-title').textContent = catTitle(estimateRank(total, age));
+    const evs = life.events || [];
+    document.getElementById('age-bar').innerHTML = Array.from({ length: 12 }, (_, i) => {
+      const e = i + 1 <= age && evs.find(x => x.a === i + 1);
+      return `<i class="seg${e ? ' seg-' + e.k : ''}"></i>`;
+    }).join('');
+    document.getElementById('cat-bg').className = `${home ? 'house' : 'stray'} t${age <= 3 ? 0 : age <= 6 ? 1 : age <= 9 ? 2 : 3}${life.puchi ? ' puchi' : ''}`;
+    document.getElementById('cat-strip').classList.toggle('rush', shown.rush);
+    if (age === 0) {
+      const tk = document.getElementById('event-ticker');
+      tk.className = 'event-ticker';
+      tk.textContent = life.puchi ? '👑 ぷちが生まれた…！！ 1問ごとに1歳成長'
+        : home ? '🐣 あたたかい家で生まれた！ 1問ごとに1歳成長' : '🐣 路地裏で生まれた！ 1問ごとに1歳成長';
+    }
+  }
+  function catEvent(ev) {
+    const tk = document.getElementById('event-ticker');
+    tk.className = `event-ticker ev-${ev.k}`; tk.textContent = `${state.life.puchi ? 'ぷち ' : ''}${ev.a}歳 ${ev.t}`;
+    void tk.offsetWidth; tk.classList.add('ev-in');
+    const strip = document.getElementById('cat-strip'), sp = document.getElementById('cat-sprite');
+    const b = document.createElement('span');
+    b.className = 'cat-pop'; b.textContent = { rainbow: '🌈', gold: '💰', red: '🔥', blue: '💕' }[ev.k] || '💤';
+    b.style.left = (walker.x + 8) + 'px'; strip.appendChild(b); setTimeout(() => b.remove(), 1000);
+    if (ev.adopt) { burst(strip, 'gold'); flashColor('gold'); [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.3, 'triangle', 0.12, i * 0.09)); }
+    if (ev.k !== 'white') { sp.classList.remove('jump'); void sp.offsetWidth; sp.classList.add('jump'); }
+    if (['red', 'gold', 'rainbow'].includes(ev.k)) walker.dir *= -1;   // くるっと振り向く
+  }
+
+  // --- ドット猫（24×14ドット・2コマ歩き・毛色/模様/首輪つき） ---
+  const SPRITE_TOP = [
+    '..............k....k....',
+    '.............kok..kok...',
+    '.............kpokkkpok..',
+    '..kk........koooooooook.',
+    '.kok........koeeoooeeok.',
+    '.kok........koehoooehok.',
+    '.kok........kpooopooopk.',
+    '..kok.......kooowwwoook.',
+    '...kokkkkkkkkcccbccck...',
+    '...koooooooooooowwwwk...',
+    '...koooooooooooowwwk....',
+    '....kooooooooooooook....'
+  ];
+  const SPRITE_LEGS = [
+    ['....kok.kok..kok.kok....', '....ww..ww...ww..ww.....'],
+    ['.....kokkok...kokkok....', '.....ww.ww....ww.ww.....']
+  ];
+  const COATS = [
+    { o: '#f4a261' }, { o: '#f7f7f7' }, { o: '#9aa1ab' }, { o: '#3b3b3b', e: '#ffd23f' }, { o: '#ecd2a0' },
+    { o: '#f7f7f7', s: '#3b3b3b', pat: 'buchi' }, { o: '#f7f7f7', s: '#f4a261', t: '#3b3b3b', pat: 'mike' }
+  ]; // 茶トラ・白・グレー・黒・クリーム・白黒ぶち・三毛
+  const PUCHI_COAT = { o: '#f8f8f4', s: '#9a8a7c', e: '#5fb85a', pat: 'puchi', collar: '#e9e2cf' };
+  const inR = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
+  const PATCH = {
+    buchi: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 6, 10, 9, 10) ? 's' : null,
+    mike: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 4, 7, 9, 11) ? 's' : inR(x, y, 19, 21, 1, 4) || inR(x, y, 10, 13, 9, 10) ? 't' : null,
+    puchi: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 19, 21, 1, 4) || inR(x, y, 5, 9, 9, 10) || inR(x, y, 0, 4, 3, 8) ? 's' : null
+  };
+  const walker = { x: 40, dir: 1, frame: -1, home: true };
+  let walkLast = 0, walkAcc = 0;
+  function drawCat(frame) {
+    const life = state.life, g = document.getElementById('cat-sprite').getContext('2d');
+    const coat = life.coat === 'puchi' ? PUCHI_COAT : COATS[(life.coat ?? (life.num - 1)) % COATS.length];
+    const collar = life.puchi || walker.home;
+    const pal = { k: '#2a1f1a', o: coat.o, w: '#fffaf2', e: coat.e || '#1b1b1b', h: '#fff', p: '#ff8fb1', s: coat.s, t: coat.t,
+      c: collar ? (coat.collar || '#e63946') : coat.o, b: collar ? '#f6c945' : coat.o };
+    const pf = PATCH[coat.pat];
+    g.clearRect(0, 0, 24, 14);
+    [...SPRITE_TOP, ...SPRITE_LEGS[frame]].forEach((row, y) => [...row].forEach((ch, x) => {
+      const c = ch === 'o' && pf ? (pf(x, y) || 'o') : ch;
+      if (pal[c]) { g.fillStyle = pal[c]; g.fillRect(x, y, 1, 1); }
+    }));
+  }
+  function walkLoop(t) {
+    const dt = Math.min(0.05, (t - walkLast) / 1000 || 0); walkLast = t;
+    const W = document.getElementById('cat-strip').clientWidth;
+    const resting = !currentCard;                       // 今日の分が終わったらお昼寝
+    const speed = resting ? 0 : (shown.rush ? 70 : 24) * (pendingDisplay ? 1.7 : 1);
+    walker.x += walker.dir * speed * dt;
+    if (walker.x > W - 62) { walker.x = W - 62; walker.dir = -1; }
+    if (walker.x < 6) { walker.x = 6; walker.dir = 1; }
+    if (!resting) walkAcc += dt * (shown.rush ? 14 : 7); // ちこちこ
+    const f = Math.floor(walkAcc) % 2;
+    if (f !== walker.frame) { walker.frame = f; drawCat(f); }
+    const s = 0.85 + shown.age * 0.025;
+    document.getElementById('cat-walker').style.transform = `translateX(${walker.x}px) scale(${walker.dir * s}, ${s})`;
+    requestAnimationFrame(walkLoop);
+  }
+  function puchiFanfare() {
+    const app = document.getElementById('app');
+    const o = document.createElement('div'); o.className = 'puchi-cutin';
+    o.innerHTML = '<div class="pc-rare">✨ ULTRA RARE ✨</div><div class="pc-name">ぷち</div><div class="pc-sub">伝説の飼い猫が生まれた…！！</div>';
+    app.appendChild(o); setTimeout(() => o.remove(), 3200);
+    flashColor('rainbow'); setTimeout(() => flashColor('gold'), 600);
+    for (let i = 0; i < 3; i++) setTimeout(() => { burst(o, 'rainbow'); burst(o, 'gold'); }, 300 + i * 450);
+    [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => beep(f, 0.35, 'square', 0.1, i * 0.08));
+    app.classList.remove('screen-shake-big'); void app.offsetWidth; app.classList.add('screen-shake-big');
+  }
+
+  // --- Result Card & Zukan（表示専用・再読み込みでも復元） ---
+  function showResultModal() {
+    const life = state.life, r = life.result;
+    if (!r) return;
+    document.getElementById('result-body').innerHTML = `
+      <div class="res-card ${r.frame}">
+        <div style="font-size:12px;color:#9ca3af;">第${life.num}回目の猫生 完了</div>
+        <div class="res-title">${r.title}</div>
+        <div class="res-rank">総合 ${r.total} ／ 41,000匹中 ${r.rank.toLocaleString()}位</div>
+        <div class="res-setting">素質：設定 ${life.setting}</div>
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">
+          ${STATS_DEF.map((s, i) => `${s.name}:${life.stats[i]}`).join(' / ')}
+        </div>
+        <div style="text-align:left;margin:0 0 12px;"><div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:2px;">🐾 猫生ハイライト</div>
+          ${(life.events || []).slice().sort((x, y) => tierIdx(y.k) - tierIdx(x.k) || y.v - x.v).slice(0, 3).map(e => `<div class="hl ev-${e.k}">${e.a}歳 ${e.t}</div>`).join('') || '<div class="hl">（記録なし）</div>'}</div>
+        <button class="btn-primary" id="btn-reincarnate">もう1回（第${life.num + 1}回目の猫生へ）</button>
+      </div>`;
+    document.getElementById('modal-result').classList.add('open');
+    document.getElementById('btn-reincarnate').onclick = () => {
+      undoStack.length = 0;                       // 猫生をまたぐUndoは不可
+      state.life = createNewLife(life.num + 1);
+      state.lockedPlan = null;
+      syncShown(); saveState(); initSlotDOM();
+      document.getElementById('modal-result').classList.remove('open');
+      if (state.life.puchi) setTimeout(puchiFanfare, 300);
+    };
+  }
+
+  // --- Anki UI ---
+  function renderCard(forced) {
+    const picked = pickNextCard(); currentCard = forced || picked;
+    isRevealed = false;
+    const box = document.getElementById('card-box');
+    box.classList.remove('revealed');
+    document.getElementById('btn-show').style.display = 'block';
+    document.getElementById('rate-btns').style.display = 'none';
+
+    if (!currentCard) {
+      const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
+      document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
+        : `🎉 今日の分は完了！ 次の復習：${isFinite(nextDue) ? new Date(nextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '新規カードは明日の午前4時に補充'}`;
+      document.getElementById('card-a').textContent = '';
+      document.getElementById('ui-fsrs-stat').textContent = 'S:- D:- R:-%';
+      return;
+    }
+    document.getElementById('card-q').textContent = currentCard.q;
+    document.getElementById('card-a').textContent = currentCard.a;
+
+    if (currentCard.state === 'new') {
+      document.getElementById('ui-fsrs-stat').textContent = 'NEW (未学習)';
+    } else {
+      const elapsed = Math.max(0, (Date.now() - currentCard.lastReview) / 86400000);
+      const rPct = Math.round(retrievability(elapsed, currentCard.s) * 100);
+      document.getElementById('ui-fsrs-stat').textContent =
+        `S:${currentCard.s.toFixed(1)}d D:${currentCard.d.toFixed(1)} R:${rPct}%`;
+    }
+  }
+
+  function revealCard() {
+    if (!currentCard || isRevealed) return;
+    isRevealed = true;
+    document.getElementById('card-box').classList.add('revealed');
+    document.getElementById('btn-show').style.display = 'none';
+    document.getElementById('rate-btns').style.display = 'grid';
+    [1, 2, 3, 4].forEach(r => {
+      const p = previewSchedule(currentCard, r);
+      document.getElementById(`ivl-${r}`).textContent = p.label;
+    });
+  }
+
+  // 評価＝カード更新・抽選確定・保存を1トランザクションで
+  function rateCard(rating) {
+    if (!currentCard || !isRevealed) return;
+    const now = Date.now();
+    const cl = o => JSON.parse(JSON.stringify(o));
+    const entry = { card: cl(currentCard), stats: cl(state.stats), life: cl(state.life), zukan: cl(state.zukan), plan: null, revlogLen: state.revlog.length };
+
+    state.revlog.push([currentCard.id, now, rating, currentCard.state,
+      currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1]);
+    lastRatedId = currentCard.id;
+    if (currentCard.state === 'new') state.stats.newToday += 1;
+    const res = previewSchedule(currentCard, rating, now);
+    Object.assign(currentCard, res.card, { reps: currentCard.reps + 1, lastReview: now });
+    state.stats.totalReviews += 1;
+    if (rating === 1) state.stats.againCount += 1;
+    if (rating === 2) state.stats.hardCount += 1;
+
+    entry.plan = triggerSpin();
+    undoStack.push(entry);
+    if (undoStack.length > 5) undoStack.shift();
+    saveState();
+    renderCard();
+  }
+
+  function undo() {
+    const e = undoStack.pop();
+    if (!e) { toast('取り消せる評価がありません'); return; }
+    cancelDisplay();
+    const i = state.cards.findIndex(c => c.id === e.card.id);
+    if (i >= 0) state.cards[i] = e.card;
+    state.stats = e.stats; state.life = e.life; state.zukan = e.zukan; state.revlog.length = e.revlogLen; lastRatedId = null;
+    state.lockedPlan = e.plan;                    // 同じ抽選結果を再現（Undoでの引き直し防止）
+    syncShown(); initSlotDOM(); saveState();
+    renderCard(i >= 0 ? state.cards[i] : null);
+    toast('↩️ 直前の評価を取り消しました');
+  }
+
+  // --- Event Listeners ---
+  document.getElementById('card-box').onclick = revealCard;
+  document.getElementById('btn-show').onclick = revealCard;
+  document.querySelectorAll('.rate-btn').forEach(btn => {
+    btn.onclick = () => rateCard(Number(btn.dataset.rate));
+  });
+  window.addEventListener('keydown', e => {
+    if (document.querySelector('.modal-bg.open')) return;
+    if (e.code === 'Space') { e.preventDefault(); revealCard(); }
+    if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) rateCard(Number(e.key));
+    if (e.key === 'z' || e.key === 'Z') undo();
+  });
+
+  // Modals
+  const openModal = id => document.getElementById(id).classList.add('open');
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.onclick = () => b.closest('.modal-bg').classList.remove('open');
+  });
+
+  document.getElementById('btn-probs').onclick = () => openModal('modal-probs');
+  document.getElementById('btn-mute').onclick = e => {
+    muted = !muted;
+    e.target.textContent = muted ? '🔇' : '🔊';
+  };
+  document.getElementById('btn-zukan').onclick = () => {
+    const body = document.getElementById('zukan-body');
+    body.innerHTML = state.zukan.length === 0
+      ? '<p style="color:var(--muted)">まだ転生履歴がありません。12問答えて1周完了しましょう！</p>'
+      : state.zukan.map(z => `
+          <div style="padding:8px;border-bottom:1px solid #1f2937;display:flex;justify-content:space-between;">
+            <div><strong>#${z.num} ${z.title}</strong><br><small style="color:#9ca3af">${z.date} / 設定${z.setting}</small></div>
+            <div style="text-align:right;color:#fbbf24;font-weight:800;">総合 ${z.total}<br><small>${z.rank.toLocaleString()}位</small></div>
+          </div>`).join('');
+    openModal('modal-zukan');
+  };
+
+  document.getElementById('btn-deck').onclick = () => {
+    document.getElementById('deck-count-info').textContent = `現在の登録カード数：${state.cards.length}枚`;
+    renderCardList(); openModal('modal-deck');
+  };
+  document.getElementById('btn-add-one').onclick = () => {
+    const q = document.getElementById('in-q').value.trim();
+    const a = document.getElementById('in-a').value.trim();
+    if (!q || !a) return;
+    state.cards.push(makeCard(q, a));
+    document.getElementById('in-q').value = '';
+    document.getElementById('in-a').value = '';
+    saveState(); renderCard();
+    document.getElementById('deck-count-info').textContent = `追加しました！（計${state.cards.length}枚）`;
+  };
+  // --- デッキ：取り込み・編集・バックアップ ---
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const br = s => s.replace(/<br\s*\/?>/gi, '\n');
+  function parseDelimited(text) {
+    text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const sep = text.split('\n', 1)[0].includes('\t') ? '\t' : ',';
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"' && f === '') q = true;
+      else if (ch === sep) { row.push(f); f = ''; }
+      else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+      else f += ch;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return { rows, sep };
+  }
+  function importText(text) {
+    const { rows, sep } = parseDelimited(text);
+    const seen = new Set(state.cards.map(c => c.q.trim()));
+    let added = 0, dup = 0, bad = 0;
+    rows.forEach((row, idx) => {
+      if (row.every(x => !x.trim())) return;
+      if (idx === 0 && /^(問題|質問|question|front|表)$/i.test(row[0].trim())) return; // 見出し行
+      const q = br(row[0].trim());
+      const a = br(row.slice(1).join(sep === ',' ? ',' : '\n').trim());   // 余分な列は解答に連結
+      if (!q || !a) { bad++; return; }
+      if (seen.has(q)) { dup++; return; }
+      seen.add(q); state.cards.push(makeCard(q, a)); added++;
+    });
+    saveState();
+    if (!currentCard) renderCard();
+    return `${added}枚追加${dup ? `／重複${dup}件スキップ` : ''}${bad ? `／不正${bad}行` : ''}（計${state.cards.length}枚）`;
+  }
+  document.getElementById('btn-add-bulk').onclick = () => {
+    const box = document.getElementById('in-bulk');
+    document.getElementById('deck-count-info').textContent = importText(box.value);
+    box.value = ''; renderCardList();
+  };
+  document.getElementById('in-file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { document.getElementById('deck-count-info').textContent = importText(t); renderCardList(); e.target.value = ''; });
+  };
+
+  function editCard(c) {
+    const q = prompt('問題文（改行は <br>）', c.q.replace(/\n/g, '<br>')); if (q === null || !q.trim()) return false;
+    const a = prompt('解答（改行は <br>）', c.a.replace(/\n/g, '<br>')); if (a === null || !a.trim()) return false;
+    c.q = br(q.trim()); c.a = br(a.trim()); saveState(); return true;   // FSRSの学習状態はそのまま
+  }
+  function renderCardList() {
+    const kw = document.getElementById('in-search').value.trim();
+    const hits = state.cards.filter(c => !kw || c.q.includes(kw) || c.a.includes(kw));
+    const lab = { new: '新規', learning: '学習中', relearning: '再学習', review: '復習' };
+    document.getElementById('card-list').innerHTML = hits.slice(0, 50).map(c => `
+      <div style="display:flex;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2937;">
+        <div style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${c.suspended ? 'opacity:.45;' : ''}">${esc(c.q)}<br>
+          <small style="color:#9ca3af">${lab[c.state] || c.state}${c.suspended ? '・保留中' : ''}${c.lapses >= 8 ? '・⚠️要見直し' : ''}</small></div>
+        <button class="btn-sub" data-act="edit" data-id="${c.id}">✏️</button>
+        <button class="btn-sub" data-act="sus" data-id="${c.id}">${c.suspended ? '▶️' : '⏸'}</button>
+        <button class="btn-sub" data-act="del" data-id="${c.id}">🗑</button>
+      </div>`).join('') + (hits.length > 50 ? `<p style="color:#9ca3af;font-size:11px;">ほか${hits.length - 50}件（検索で絞り込み）</p>` : '');
+  }
+  document.getElementById('in-search').oninput = renderCardList;
+  document.getElementById('card-list').onclick = e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = state.cards.findIndex(c => String(c.id) === b.dataset.id); if (i < 0) return;
+    const c = state.cards[i];
+    if (b.dataset.act === 'edit') editCard(c);
+    if (b.dataset.act === 'sus') { c.suspended = !c.suspended; saveState(); }
+    if (b.dataset.act === 'del') { if (!confirm('このカードを削除しますか？')) return; state.cards.splice(i, 1); saveState(); }
+    if (currentCard && (currentCard.id === c.id)) renderCard();
+    renderCardList();
+  };
+
+  document.getElementById('btn-export').onclick = () => {
+    const corrupt = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); }
+    const blob = new Blob([JSON.stringify({ ...state, _corrupt: corrupt })], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `cat-anki-backup-${dayKey()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  };
+  document.getElementById('btn-import-json').onclick = () => document.getElementById('in-json').click();
+  document.getElementById('in-json').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(txt => {
+      let s; try { s = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
+      if (!Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
+      if (!confirm(`カード${s.cards.length}枚・図鑑${(s.zukan || []).length}件で、現在のデータを上書きします。よろしいですか？`)) return;
+      delete s._corrupt;
+      try {
+        localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || '');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        location.reload();
+      } catch (_) { toast('復元に失敗しました（容量不足の可能性）'); }
+    });
+  };
+
+  document.getElementById('btn-fsrs').onclick = () => {
+    const s = state.settings;
+    document.getElementById('set-ret').value = s.retention;
+    document.getElementById('set-newcap').value = s.newCap;
+    document.getElementById('set-lsteps').value = s.lSteps.join(', ');
+    document.getElementById('set-rsteps').value = s.rSteps.join(', ');
+    document.getElementById('set-maxivl').value = s.maxInterval;
+    document.getElementById('ret-warn').style.display = s.retention >= 0.95 ? 'block' : 'none';
+
+    const tot = state.stats.totalReviews;
+    const hardRatio = tot ? Math.round((state.stats.hardCount / tot) * 100) : 0;
+    const againRatio = tot ? Math.round((state.stats.againCount / tot) * 100) : 0;
+    let diag = tot < 100 ? '履歴がまだ少ないためデフォルト重み運用が推奨されます。'
+      : (hardRatio > 30 && againRatio < 5 ? '⚠️ 忘れた時にAgainではなくHardを押している可能性があります。' : '✅ 評価バランスは良好です。');
+    document.getElementById('fsrs-health').innerHTML =
+      `<strong>簡易ヘルスチェック</strong><br>累計レビュー: ${tot}回 / Again率: ${againRatio}% / Hard率: ${hardRatio}%<br>${diag}`;
+    openModal('modal-fsrs');
+  };
+  document.getElementById('set-ret').oninput = e => {
+    document.getElementById('ret-warn').style.display = Number(e.target.value) >= 0.95 ? 'block' : 'none';
+  };
+  document.getElementById('btn-save-fsrs').onclick = () => {
+    state.settings.retention = Math.min(0.99, Math.max(0.70, Number(document.getElementById('set-ret').value) || 0.90));
+    state.settings.newCap = Math.max(1, Number(document.getElementById('set-newcap').value) || 20);
+    state.settings.lSteps = document.getElementById('set-lsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
+    state.settings.rSteps = document.getElementById('set-rsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
+    state.settings.maxInterval = Math.max(30, Number(document.getElementById('set-maxivl').value) || 36500);
+    saveState();
+    document.getElementById('modal-fsrs').classList.remove('open');
+  };
+
+  document.getElementById('btn-demo').onclick = () => openModal('modal-demo');
+  document.querySelectorAll('[data-demo]').forEach(b => {
+    b.onclick = () => {
+      const mode = b.dataset.demo;
+      if (mode === 'set6' || mode === 'puchi') {
+        if (!confirm(`現在の猫生を破棄して「${mode === 'puchi' ? 'ぷち' : '設定6'}」の猫生を始めます。よろしいですか？`)) return;
+        cancelDisplay(); undoStack.length = 0;
+        state.life = createNewLife(state.life.num + 1, 6, mode === 'puchi');
+        state.lockedPlan = null;
+        syncShown(); saveState(); initSlotDOM();
+        if (mode === 'puchi') puchiFanfare();
+      } else {
+        demoForce = mode;                          // 次の1回転は表示のみ（加算・年齢・保存なし）
+      }
+      document.getElementById('modal-demo').classList.remove('open');
+    };
+  });
+
+  // Boot
+  (() => {
+    const btn = document.createElement('button');
+    btn.className = 'icon-btn'; btn.id = 'btn-undo'; btn.title = '直前の評価を取り消す (Z)'; btn.textContent = '↩️';
+    btn.onclick = undo;
+    document.querySelector('.h-btns').prepend(btn);
+  })();
+  initSlotDOM();
+  renderCard();
+  (() => {
+    const eb = document.createElement('button');
+    eb.className = 'icon-btn'; eb.textContent = '✏️'; eb.title = 'このカードを編集';
+    eb.style.cssText = 'width:24px;height:22px;font-size:11px;';
+    eb.onclick = () => { if (currentCard && editCard(currentCard)) { document.getElementById('card-q').textContent = currentCard.q; document.getElementById('card-a').textContent = currentCard.a; } };
+    document.getElementById('ui-fsrs-stat').after(eb);
+  })();
+  drawCat(0); requestAnimationFrame(walkLoop);
+  setTimeout(() => { if (!RANK_TABLE) RANK_TABLE = buildRankTable(); updateLifeHeader(); }, 60); // 順位表は初回描画後に作成
+  setInterval(() => { if (!currentCard && !document.querySelector('.modal-bg.open')) renderCard(); }, 30000); // 学習中カードの期限到来を拾う
+  if (state.life.age >= 12 && !state.life.done) { completeLife(); syncShown(); saveState(); } // 旧データの12歳到達分
+  if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
+})();
+</script>
+</body>
+</html>
