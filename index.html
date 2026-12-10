@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v1.9</title>
+<title>猫人生スロット ANKI v2.0</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -686,7 +686,7 @@
 </div>
 
 <script>
-(() => {
+(async () => {
   const STORAGE_KEY = 'cat_life_anki_fsrs_v1';
   const DAY_START_HOUR = 4; // 学習日の区切り（午前4時・端末のローカル時刻）
   const STATS_DEF = [
@@ -760,6 +760,82 @@
       [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => beep(f, 0.3, 'square', 0.11, i * 0.04));
     }
   }
+
+  // =================== v2.0 保存先：IndexedDB ===================
+  // 学習データは IndexedDB（DB名 cat_life_anki / 箱 kv / キー main）に {at, raw} で保存。
+  // 使えない端末では、今までどおり localStorage に保存する。
+  const IDB = (() => {
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise((res, rej) => {
+        if (!window.indexedDB) { rej(new Error('IndexedDBなし')); return; }
+        const rq = indexedDB.open('cat_life_anki', 1);
+        rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('kv')) rq.result.createObjectStore('kv'); };
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+        rq.onblocked = () => rej(new Error('blocked'));
+      });
+      dbp.catch(() => { dbp = null; });
+      return dbp;
+    }
+    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction('kv', mode), r = fn(t.objectStore('kv'));
+      t.oncomplete = () => res(r ? r.result : undefined);
+      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || new Error('abort'));
+    }));
+    return {
+      get: k => tx('readonly', st => st.get(k)),
+      set: (k, v) => tx('readwrite', st => st.put(v, k)),
+      del: k => tx('readwrite', st => st.delete(k)),
+      keys: () => tx('readonly', st => st.getAllKeys())
+    };
+  })();
+  const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+  let STORE = 'ls', BOOT_RAW = null, BOOT_NOTE = '';
+  let idbBusy = false, idbNext = null, restoring = false;
+  async function bootStorage() {
+    let ls = null, lsAt = 0;
+    try { ls = localStorage.getItem(STORAGE_KEY); lsAt = Number(localStorage.getItem(STORAGE_KEY + '_at')) || 0; } catch (_) {}
+    try {
+      const v = await withTimeout(IDB.get('main'), 5000);
+      STORE = 'idb';
+      // 新しい方を使う（前回IndexedDBが使えずlocalStorageに保存した場合など）
+      const useLs = ls && (!v || lsAt > (v.at || 0));
+      BOOT_RAW = useLs ? ls : v.raw;
+      if (ls) {
+        if (useLs) {
+          const rec = { at: Date.now(), raw: ls };
+          await withTimeout(IDB.set('main', rec), 15000);
+          const back = await withTimeout(IDB.get('main'), 5000);
+          if (!back || back.raw !== ls) throw new Error('書き込み確認に失敗');
+          BOOT_NOTE = v ? 'recovered' : 'migrated';
+        }
+        try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '_at'); } catch (_) {}
+      }
+    } catch (e) {
+      STORE = 'ls'; BOOT_RAW = ls; BOOT_NOTE = 'fallback:' + (e && e.message || e);
+    }
+    try { if (STORE === 'idb' && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+  }
+  function queueIdb(rec) {
+    if (restoring) return;
+    idbNext = rec;
+    if (idbBusy) return;
+    idbBusy = true;
+    (async () => {
+      while (idbNext) {
+        const v = idbNext; idbNext = null;
+        try { await IDB.set('main', v); }
+        catch (e) {
+          if (!saveWarned) { saveWarned = true; toast('⚠️ 保存に失敗しました（端末の空き容量不足の可能性）。📤書き出しでバックアップを取ってください'); }
+        }
+      }
+      idbBusy = false;
+    })();
+  }
+  await bootStorage();
 
   // --- State ---
   let state = loadState();
@@ -851,8 +927,7 @@
     };
   }
   function loadState() {
-    let raw = null;
-    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* storage disabled */ }
+    const raw = BOOT_RAW;
     if (!raw) return defaultState();
     try {
       const s = JSON.parse(raw);
@@ -875,7 +950,9 @@
       if (!m.life.perAge) m.life.perAge = 1;   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
-      try { localStorage.setItem(STORAGE_KEY + '_corrupt_' + Date.now(), raw); } catch (_) {}
+      const ck = 'corrupt_' + Date.now();
+      if (STORE === 'idb') IDB.set(ck, raw).catch(() => {});
+      else { try { localStorage.setItem(STORAGE_KEY + '_' + ck, raw); } catch (_) {} }
       setTimeout(() => toast('⚠️ 保存データを読めず初期化しました（破損データは別キーに退避済み）'), 300);
       return defaultState();
     }
@@ -883,7 +960,9 @@
   function saveState(quiet) {
     try {
       state.v = 2;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const raw = JSON.stringify(state);
+      if (STORE === 'idb') queueIdb({ at: Date.now(), raw });
+      else { localStorage.setItem(STORAGE_KEY, raw); localStorage.setItem(STORAGE_KEY + '_at', String(Date.now())); }
       if (!quiet && Sync) Sync.markDirty();
       return true;
     } catch (e) {
@@ -1870,9 +1949,12 @@
     renderCardList();
   };
 
-  document.getElementById('btn-export').onclick = () => {
+  document.getElementById('btn-export').onclick = async () => {
     const corrupt = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); } } catch (_) {}
+    if (STORE === 'idb') {
+      try { for (const k of await IDB.keys()) if (String(k).startsWith('corrupt_')) corrupt[k] = await IDB.get(k); } catch (_) {}
+    }
     const blob = new Blob([JSON.stringify({ ...state, _corrupt: corrupt })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `cat-anki-backup-${dayKey()}.json`;
@@ -1882,17 +1964,26 @@
   document.getElementById('btn-import-json').onclick = () => document.getElementById('in-json').click();
   document.getElementById('in-json').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
-    f.text().then(txt => {
+    f.text().then(async txt => {
       let s; try { s = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
       if (!Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
       if (!confirm(`カード${s.cards.length}枚・図鑑${(s.zukan || []).length}件で、現在のデータを上書きします。よろしいですか？`)) return;
       delete s._corrupt;
       s.meta = { lifeAt: Date.now(), settingsAt: Date.now() };   // 同期のとき、復元した猫生・設定を優先
       try {
-        localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || '');
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        const prev = JSON.stringify(state), raw = JSON.stringify(s);
+        if (STORE === 'idb') {
+          restoring = true;
+          while (idbBusy) await new Promise(r => setTimeout(r, 50));
+          await IDB.set('before_restore', { at: Date.now(), raw: prev });
+          await IDB.set('main', { at: Date.now(), raw });
+        } else {
+          localStorage.setItem(STORAGE_KEY + '_before_restore', prev);
+          localStorage.setItem(STORAGE_KEY, raw);
+          localStorage.setItem(STORAGE_KEY + '_at', String(Date.now()));
+        }
         location.reload();
-      } catch (_) { toast('復元に失敗しました（容量不足の可能性）'); }
+      } catch (_) { restoring = false; toast('復元に失敗しました（容量不足の可能性）'); }
     });
   };
 
@@ -1966,7 +2057,15 @@
   }
   function storageInfo() {
     let len = 0; try { len = JSON.stringify(state).length; } catch (_) {}
-    return `保存データ 約${(len * 2 / 1048576).toFixed(1)}MB（ブラウザの上限は端末により約5MB。超えそうならバックアップを取ってください）`;
+    const mb = (len * 2 / 1048576).toFixed(1);
+    if (STORE !== 'idb') return `保存先：localStorage（IndexedDBが使えないため）｜データ 約${mb}MB（上限は約5MB。超えそうならバックアップを取ってください）`;
+    const el = document.getElementById('storage-info');
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => {
+      if (!e || !e.quota || !el) return;
+      const q = e.quota >= 1073741824 ? (e.quota / 1073741824).toFixed(1) + 'GB' : Math.round(e.quota / 1048576) + 'MB';
+      el.textContent = `保存先：IndexedDB｜データ 約${mb}MB／この端末で使える量 約${q}`;
+    }).catch(() => {});
+    return `保存先：IndexedDB｜データ 約${mb}MB（5MBの上限はなくなりました）`;
   }
   function renderBooks() {
     const el = document.getElementById('book-list');
@@ -2473,6 +2572,9 @@
     document.getElementById('ui-fsrs-stat').after(eb);
   })();
   drawCat(0); requestAnimationFrame(walkLoop);
+  if (BOOT_NOTE === 'migrated') setTimeout(() => toast('📦 データをIndexedDBに移しました。保存容量の上限が大きくなりました'), 600);
+  else if (BOOT_NOTE === 'recovered') setTimeout(() => toast('📦 前回localStorageに保存した分をIndexedDBに移しました'), 600);
+  else if (BOOT_NOTE.startsWith('fallback')) setTimeout(() => toast('⚠️ IndexedDBが使えないため、今までどおりlocalStorageに保存します'), 600);
   Sync.boot();
   scheduleRank(); // 順位表は初回描画後に作成（ペースごとにキャッシュ）
   setInterval(() => { if (!currentCard && !document.querySelector('.modal-bg.open')) renderCard(); }, 30000); // 学習中カードの期限到来を拾う
