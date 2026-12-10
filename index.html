@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI — FSRS搭載・設定1〜6激渋一体型</title>
+<title>猫人生スロット ANKI v1.9</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
     --bg: #090c14;
@@ -435,6 +436,11 @@
   .rv-btns { display: flex; gap: 6px; position: sticky; bottom: -12px; background: #111827; padding: 8px 0; margin-top: 8px; }
   .rv-btns button { flex: 1; margin: 0; }
   .btn-ok { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+  /* --- v1.9 同期 --- */
+  #btn-cloud { background: none; border: 1px solid #293650; color: #cbd5e1; border-radius: 6px; font-size: 10px; padding: 1px 5px; cursor: pointer; margin-left: auto; margin-right: 4px; }
+  #btn-cloud[data-st="need"] { border-color: #f59e0b; color: #fde68a; }
+  #btn-cloud[data-st="dirty"] { border-color: #3b82f6; }
+  #btn-cloud[data-st="ok"] { border-color: #166534; color: #86efac; }
 </style>
 </head>
 <body>
@@ -580,6 +586,17 @@
           <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
         </div>
         <div id="storage-info" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
+      </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
+        <label>☁️ Google Drive 同期（パソコンとiPhoneで同じデータを使う）</label>
+        <div id="sync-info" style="font-size:12px;line-height:1.5;"></div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button class="btn-sub" id="btn-sync-login" style="flex:2">Googleでログイン</button>
+          <button class="btn-sub" id="btn-sync-now" style="flex:2">🔄 今すぐ同期</button>
+          <button class="btn-sub" id="btn-sync-out" style="flex:1">切断</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">学習を区切ったとき（画面を離れる・一覧を閉じる・今日の分が終わる・15枚ごと）に自動で同期します。ログインは約1時間で切れるので、☁️⚠️が出たらタップしてください。</div>
       </div>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
@@ -756,6 +773,7 @@
   let lastRatedId = null;
   let lastSib = null;
   let saveWarned = false;
+  let Sync = null;            // v1.9 同期（後で作る）
   let shown = { stats: [0, 0, 0, 0, 0], age: 0, rush: false, spins: 0, yearGain: 0 }; // 画面に見せている猫の状態（演出が終わるまで確定値を隠す）
   function syncShown() {
     shown = { stats: [...state.life.stats], age: state.life.age, rush: state.life.rush, spins: state.life.spins || 0, yearGain: state.life.yearGain || 0 };
@@ -788,6 +806,8 @@
       },
       stats: { totalReviews: 0, againCount: 0, hardCount: 0, newToday: 0, doneToday: 0, planToday: 0, lastDay: todayStr() },
       books: [],
+      meta: { lifeAt: 0, settingsAt: 0 },   // v1.9 同期用：最後に学習した時刻・設定を変えた時刻
+      tomb: { cards: {}, books: {} },       // v1.9 同期用：削除の記録
       life: createNewLife(1),
       zukan: [],
       revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
@@ -844,6 +864,8 @@
         life: { ...d.life, ...s.life },
         zukan: Array.isArray(s.zukan) ? s.zukan : [],
         books: Array.isArray(s.books) ? s.books : [],
+        meta: { ...d.meta, ...(s.meta || {}) },
+        tomb: { cards: { ...((s.tomb || {}).cards || {}) }, books: { ...((s.tomb || {}).books || {}) } },
         cards: Array.isArray(s.cards) ? s.cards : d.cards,
         lockedPlan: s.lockedPlan || null,
         v: 2
@@ -858,10 +880,11 @@
       return defaultState();
     }
   }
-  function saveState() {
+  function saveState(quiet) {
     try {
       state.v = 2;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!quiet && Sync) Sync.markDirty();
       return true;
     } catch (e) {
       if (!saveWarned) {
@@ -1590,7 +1613,7 @@
     document.getElementById('btn-reincarnate').onclick = () => {
       undoStack.length = 0;                       // 猫生をまたぐUndoは不可
       state.life = createNewLife(life.num + 1);
-      state.lockedPlan = null;
+      state.lockedPlan = null; state.meta.lifeAt = Date.now();
       syncShown(); saveState(); initSlotDOM();
       document.getElementById('modal-result').classList.remove('open');
       if (state.life.puchi) setTimeout(puchiFanfare, 300);
@@ -1638,6 +1661,7 @@
 
     box.classList.remove('book-card');
     if (!currentCard) {
+      if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
         : `🎉 今日の分は完了！ 次の復習：${isFinite(nextDue) ? new Date(nextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '新規カードは明日の午前4時に補充'}`;
@@ -1694,7 +1718,8 @@
     entry.plan = triggerSpin();
     undoStack.push(entry);
     if (undoStack.length > 5) undoStack.shift();
-    saveState();
+    state.meta.lifeAt = now;
+    saveState(); Sync.ratedOne();
     renderCard();
   }
 
@@ -1706,6 +1731,7 @@
     if (i >= 0) state.cards[i] = e.card;
     state.stats = e.stats; state.life = e.life; state.zukan = e.zukan; state.revlog.length = e.revlogLen; lastRatedId = null;
     state.lockedPlan = e.plan;                    // 同じ抽選結果を再現（Undoでの引き直し防止）
+    state.meta.lifeAt = Date.now();
     syncShown(); initSlotDOM(); saveState();
     renderCard(i >= 0 ? state.cards[i] : null);
     toast('↩️ 直前の評価を取り消しました');
@@ -1727,7 +1753,7 @@
   // Modals
   const openModal = id => document.getElementById(id).classList.add('open');
   document.querySelectorAll('[data-close]').forEach(b => {
-    b.onclick = () => b.closest('.modal-bg').classList.remove('open');
+    b.onclick = () => { b.closest('.modal-bg').classList.remove('open'); if (Sync) Sync.flush('close'); };
   });
 
   document.getElementById('btn-probs').onclick = () => openModal('modal-probs');
@@ -1749,7 +1775,7 @@
 
   document.getElementById('btn-deck').onclick = () => {
     document.getElementById('deck-count-info').textContent = `現在の登録カード数：${state.cards.length}枚`;
-    renderCardList(); renderBooks(); openModal('modal-deck');
+    renderCardList(); renderBooks(); Sync.paint(); openModal('modal-deck');
   };
   document.getElementById('btn-add-one').onclick = () => {
     const q = document.getElementById('in-q').value.trim();
@@ -1810,7 +1836,7 @@
     if (c.src) { openReview(c.src.b, c.src.p); return false; }
     const q = prompt('問題文（改行は <br>）', c.q.replace(/\n/g, '<br>')); if (q === null || !q.trim()) return false;
     const a = prompt('解答（改行は <br>）', c.a.replace(/\n/g, '<br>')); if (a === null || !a.trim()) return false;
-    c.q = br(q.trim()); c.a = br(a.trim()); saveState(); return true;   // FSRSの学習状態はそのまま
+    c.q = br(q.trim()); c.a = br(a.trim()); c.mod = Date.now(); saveState(); return true;   // FSRSの学習状態はそのまま
   }
   function listTitle(c) {
     if (!c.src) return c.q;
@@ -1838,8 +1864,8 @@
     const i = state.cards.findIndex(c => String(c.id) === b.dataset.id); if (i < 0) return;
     const c = state.cards[i];
     if (b.dataset.act === 'edit') editCard(c);
-    if (b.dataset.act === 'sus') { c.suspended = !c.suspended; saveState(); }
-    if (b.dataset.act === 'del') { if (!confirm('このカードを削除しますか？')) return; state.cards.splice(i, 1); saveState(); }
+    if (b.dataset.act === 'sus') { c.suspended = !c.suspended; c.mod = Date.now(); saveState(); }
+    if (b.dataset.act === 'del') { if (!confirm('このカードを削除しますか？')) return; state.cards.splice(i, 1); state.tomb.cards[String(c.id)] = Date.now(); saveState(); }
     if (currentCard && (currentCard.id === c.id)) renderCard();
     renderCardList();
   };
@@ -1861,6 +1887,7 @@
       if (!Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
       if (!confirm(`カード${s.cards.length}枚・図鑑${(s.zukan || []).length}件で、現在のデータを上書きします。よろしいですか？`)) return;
       delete s._corrupt;
+      s.meta = { lifeAt: Date.now(), settingsAt: Date.now() };   // 同期のとき、復元した猫生・設定を優先
       try {
         localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || '');
         localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
@@ -1907,6 +1934,7 @@
       cats: Math.max(1, Math.min(20, Number(document.getElementById('set-pace-cats').value) || 3)),
       fixed: Math.max(1, Math.min(50, Number(document.getElementById('set-pace-fixed').value) || 3))
     };
+    state.meta.settingsAt = Date.now();
     saveState();
     document.getElementById('modal-fsrs').classList.remove('open');
   };
@@ -1919,7 +1947,7 @@
         if (!confirm(`現在の猫生を破棄して「${mode === 'puchi' ? 'ぷち' : '設定6'}」の猫生を始めます。よろしいですか？`)) return;
         cancelDisplay(); undoStack.length = 0;
         state.life = createNewLife(state.life.num + 1, 6, mode === 'puchi');
-        state.lockedPlan = null;
+        state.lockedPlan = null; state.meta.lifeAt = Date.now();
         syncShown(); saveState(); initSlotDOM();
         if (mode === 'puchi') puchiFanfare();
       } else {
@@ -1964,7 +1992,7 @@
       const k = bookCounts(bk);
       if (!confirm(`「${bk.title}」と、そこから作ったカード${k.cards}枚（学習履歴を含む）を削除します。よろしいですか？`)) return;
       state.cards = state.cards.filter(c => !(c.src && c.src.b === bk.id));
-      state.books = state.books.filter(x => x !== bk); PMAP = null;
+      state.books = state.books.filter(x => x !== bk); PMAP = null; state.tomb.books[bk.id] = Date.now();
       saveState(); renderBooks(); renderCardList(); renderCard();
     }
   };
@@ -1972,6 +2000,7 @@
     const s = state.settings;
     s.newOrder = document.getElementById('set-order').value;
     const mn = Number(document.getElementById('rf-min').value), mx = Number(document.getElementById('rf-max').value);
+    state.meta.settingsAt = Date.now();
     s.rateFilter = { on: document.getElementById('rf-on').checked, min: isFinite(mn) ? Math.max(0, Math.min(100, mn)) : 0, max: isFinite(mx) && document.getElementById('rf-max').value !== '' ? Math.max(0, Math.min(100, mx)) : 100 };
     saveState(); if (!isRevealed) renderCard();
   };
@@ -2006,6 +2035,7 @@
     if (old && !confirm(`「${old.title}」はすでにあります。読み込み直しますか？（確認済みの${old.problems.filter(p => p.verified).length}問と、カードの学習履歴はそのまま残ります）`)) return;
     const bk = { id, title: b.book.title || id, subject: b.book.subject || '', pdfFile: b.book.pdfFile || '', pdfPages: b.book.pdfPages || null, importedAt: Date.now(), problems };
     if (old) state.books[state.books.indexOf(old)] = bk; else state.books.push(bk);
+    delete state.tomb.books[id];
     PMAP = null;
     if (!saveState()) { toast('⚠️ 容量不足で保存できませんでした。バックアップを取ってから不要なデータを減らしてください'); }
     renderBooks();
@@ -2028,6 +2058,7 @@
   document.getElementById('rv-close').onclick = () => {
     document.getElementById('modal-review').classList.remove('open');
     if (document.getElementById('modal-deck').classList.contains('open')) { renderBooks(); renderCardList(); }
+    Sync.flush('review-close');
   };
   function rvFiltered() {
     const f = RV.filter;
@@ -2064,7 +2095,7 @@
     if (bulk) bulk.onclick = () => {
       if (!confirm(`自動チェックで問題が見つからなかった${clean}問をOKにして、カードにします。よろしいですか？\n（OCRの誤字が残っていることがあります。気づいたら学習中に✏️から直せます）`)) return;
       let made = 0; const idx = cardIndex();
-      bk.problems.forEach(p => { if (!p.verified && !p.issues.length) { p.verified = true; made += makeCardsFor(bk, p, idx); } });
+      bk.problems.forEach(p => { if (!p.verified && !p.issues.length) { p.verified = true; p.editedAt = Date.now(); made += makeCardsFor(bk, p, idx); } });
       afterCardsChanged(); renderReviewList();
       toast(`✅ ${clean}問をOKにして、カードを${made}枚作りました`);
     };
@@ -2077,12 +2108,12 @@
     labels.forEach(l => {
       const id = `${bk.id}:${p.id}:${l == null ? 'all' : l}`;
       const ex = idx.get(id);
-      if (ex) { ex.rate = p.rate; ex.suspended = false; return; }
-      const c = makeCard('', '', id); c.src = { b: bk.id, p: p.id, l }; c.rate = p.rate;
+      if (ex) { if (ex.suspended) ex.mod = Date.now(); ex.rate = p.rate; ex.suspended = false; return; }
+      const c = makeCard('', '', id); c.src = { b: bk.id, p: p.id, l }; c.rate = p.rate; c.mod = Date.now();
       state.cards.push(c); idx.set(id, c); made++;
     });
     state.cards.forEach(c => {   // 解答不能になった肢・消えた肢のカードは保留にする（履歴は残す）
-      if (c.src && c.src.b === bk.id && c.src.p === p.id && !labels.includes(c.src.l)) c.suspended = true;
+      if (c.src && c.src.b === bk.id && c.src.p === p.id && !labels.includes(c.src.l) && !c.suspended) { c.suspended = true; c.mod = Date.now(); }
     });
     return made;
   }
@@ -2155,6 +2186,7 @@
       p.rate = g('rate') === '' ? null : Number(g('rate'));
       p.answer = g('answer').split(/[,、・\s]+/).map(x => x.trim()).filter(Boolean);
       p.summary = g('summary').trim();
+      p.editedAt = Date.now();
       if (g('combos') !== null) {
         const cm = {}; g('combos').split(/\s+/).forEach(t => { const m = t.match(/^(\d+)[:：](.+)$/); if (m) cm[m[1]] = m[2]; }); p.combos = cm;
       }
@@ -2178,7 +2210,7 @@
       const iss = validateProblem(p);
       if (iss.length && !confirm(`まだ気になる点があります：\n・${iss.join('\n・')}\n\nこのままOKにしますか？`)) { renderEditor(); return; }
       const L0 = rvFiltered(); const k0 = L0.findIndex(x => x.id === p.id);
-      p.verified = true; p.issues = [];
+      p.verified = true; p.issues = []; p.editedAt = Date.now();
       const made = makeCardsFor(bk, p, cardIndex());
       afterCardsChanged();
       toast(`✅ No.${p.no} をOK（カード${made}枚作成）`);
@@ -2188,7 +2220,242 @@
     };
   }
 
+  // =================== v1.9 Google Drive 同期 ===================
+  // 学習記録・問題集・確認結果・猫生・設定をまるごと Drive のアプリ専用フォルダ（appDataFolder）に置く。
+  // 同期のたびに「Driveから読む → 手元と結合 → Driveへ書く」の順で行う。
+  const GCLIENT_ID = '1087138523617-qp1qrs1q876ru6tne0a3nmjnb1vv493u.apps.googleusercontent.com';
+  const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  const SYNC_KEY = STORAGE_KEY + '_sync';
+
+  function mergeStates(L, R) {
+    const M = JSON.parse(JSON.stringify(L));
+    const lm = L.meta || {}, rm = R.meta || {};
+    M.meta = { lifeAt: Math.max(lm.lifeAt || 0, rm.lifeAt || 0), settingsAt: Math.max(lm.settingsAt || 0, rm.settingsAt || 0) };
+    // 猫生・今日の集計・図鑑：最後に学習した側
+    if ((rm.lifeAt || 0) > (lm.lifeAt || 0)) {
+      M.life = R.life; M.stats = R.stats; M.zukan = R.zukan || []; M.lockedPlan = R.lockedPlan || null;
+    }
+    // 設定：最後に変えた側
+    if ((rm.settingsAt || 0) > (lm.settingsAt || 0)) M.settings = { ...M.settings, ...R.settings };
+    // 削除の記録
+    const tomb = { cards: {}, books: {} };
+    [L.tomb, R.tomb].forEach(t => {
+      if (!t) return;
+      ['cards', 'books'].forEach(k => Object.entries(t[k] || {}).forEach(([id, ts]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, ts); }));
+    });
+    M.tomb = tomb;
+    // 問題集：問題ごとに、後で直した方（同じなら確認済みの方）
+    const pNewer = (a, b) => (a.editedAt || 0) !== (b.editedAt || 0) ? (a.editedAt || 0) > (b.editedAt || 0) : (!!a.verified && !b.verified);
+    const bmap = new Map();
+    [...(L.books || []), ...(R.books || [])].forEach(b => {
+      const ex = bmap.get(b.id);
+      if (!ex) { bmap.set(b.id, b); return; }
+      const newer = (b.importedAt || 0) > (ex.importedAt || 0) ? b : ex;
+      const pm = new Map();
+      [...ex.problems, ...b.problems].forEach(p => { const q = pm.get(p.id); if (!q || pNewer(p, q)) pm.set(p.id, p); });
+      const order = newer.problems.map(p => p.id);
+      pm.forEach((_, id) => { if (!order.includes(id)) order.push(id); });
+      bmap.set(b.id, { ...newer, problems: order.map(id => pm.get(id)) });
+    });
+    M.books = [...bmap.values()].filter(b => !(tomb.books[b.id] && tomb.books[b.id] >= (b.importedAt || 0)));
+    const liveBooks = new Set(M.books.map(b => b.id));
+    // カード：最後に答えた（または編集した）方
+    const ver = c => Math.max(c.lastReview || 0, c.mod || 0);
+    const cmap = new Map(), corder = [];
+    [...(L.cards || []), ...(R.cards || [])].forEach(c => {
+      const k = String(c.id), ex = cmap.get(k);
+      if (!ex) { cmap.set(k, c); corder.push(k); return; }
+      if (ver(c) > ver(ex) || (ver(c) === ver(ex) && (c.reps || 0) > (ex.reps || 0))) cmap.set(k, c);
+    });
+    M.cards = corder.map(k => cmap.get(k)).filter(c => {
+      const t = tomb.cards[String(c.id)];
+      if (t && t >= ver(c)) return false;
+      if (c.src && !liveBooks.has(c.src.b)) return false;
+      return true;
+    });
+    // 手入力カード：同じ問題文は1枚にまとめる（端末ごとに作られたサンプルカードの重複など）
+    const byQ = new Map();
+    M.cards.forEach(c => {
+      if (c.src) return;
+      const k = String(c.q).trim(), ex = byQ.get(k);
+      if (!ex || ver(c) > ver(ex) || (ver(c) === ver(ex) && String(c.id) < String(ex.id))) byQ.set(k, c);
+    });
+    M.cards = M.cards.filter(c => c.src || byQ.get(String(c.q).trim()) === c);
+    // 復習ログ：両方を合わせる
+    const seen = new Set(), log = [];
+    [...(L.revlog || []), ...(R.revlog || [])].forEach(e => { const k = e[0] + '|' + e[1]; if (!seen.has(k)) { seen.add(k); log.push(e); } });
+    M.revlog = log.sort((a, b) => a[1] - b[1]);
+    return M;
+  }
+
+  Sync = (() => {
+    let meta = {};
+    try { meta = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; } catch (_) { meta = {}; }
+    const put = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(meta)); } catch (_) {} };
+    let busy = false, again = false, timer = null, tokenClient = null, gen = 0, rated = 0, msg = '';
+    const hasToken = () => !!meta.token && meta.exp > Date.now() + 60000;
+    const fmt = t => t ? new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'まだ';
+
+    function paint() {
+      const st = !meta.connected ? 'off' : busy ? 'busy' : !hasToken() ? 'need' : meta.dirty ? 'dirty' : 'ok';
+      const b = document.getElementById('btn-cloud');
+      if (b) {
+        b.dataset.st = st;
+        b.textContent = { off: '☁️', busy: '☁️…', need: '☁️⚠️', dirty: '☁️●', ok: '☁️✓' }[st];
+        b.title = { off: 'Google Drive同期：未接続（タップで接続）', busy: '同期中', need: 'ログインが切れました（タップで再接続）', dirty: '未同期の変更あり（タップで同期）', ok: '同期済み' }[st];
+      }
+      const el = document.getElementById('sync-info');
+      if (el) el.innerHTML = !meta.connected
+        ? '未接続。「Googleでログイン」を押すと、パソコンとiPhoneで同じデータを使えます。'
+        : `状態：${{ busy: '同期中…', need: '⚠️ ログインが切れています（もう一度ログインを押してください）', dirty: '未同期の変更あり', ok: '✅ 同期済み' }[st]}<br>最後に同期：${fmt(meta.lastSync)}${msg ? '<br><span style="color:#fca5a5">' + esc(msg) + '</span>' : ''}`;
+      const lb = document.getElementById('btn-sync-login');
+      if (lb) lb.textContent = meta.connected ? (hasToken() ? '✅ ログイン中' : '🔑 再ログイン') : 'Googleでログイン';
+    }
+    function initClient() {
+      if (tokenClient) return true;
+      if (!(window.google && google.accounts && google.accounts.oauth2)) return false;
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GCLIENT_ID, scope: GSCOPE,
+        callback: r => {
+          if (r.error) { msg = 'ログインできませんでした（' + r.error + '）'; paint(); return; }
+          meta.token = r.access_token; meta.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+          const first = !meta.connected; meta.connected = true; msg = ''; put(); paint();
+          if (first) toast('☁️ Googleドライブにつなぎました。同期します');
+          sync('login');
+        },
+        error_callback: e => { msg = 'ログイン画面を開けませんでした（' + (e && e.type || '不明') + '）'; paint(); }
+      });
+      return true;
+    }
+    function login() {
+      if (!navigator.onLine) { toast('オフラインです。電波のある所でもう一度押してください'); return; }
+      if (!initClient()) { toast('Googleの準備中です。数秒待ってからもう一度押してください'); return; }
+      tokenClient.requestAccessToken({ prompt: meta.connected ? '' : 'consent' });
+    }
+    function logout() {
+      if (!confirm('Googleドライブとの同期をやめますか？（この端末のデータとDriveのデータは消えません）')) return;
+      try { if (meta.token && window.google) google.accounts.oauth2.revoke(meta.token, () => {}); } catch (_) {}
+      meta = {}; put(); msg = ''; paint();
+    }
+    async function api(url, opt = {}) {
+      const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + meta.token } });
+      if (r.status === 401) { meta.token = null; put(); const e = new Error('AUTH'); e.auth = true; throw e; }
+      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return r;
+    }
+    async function findFile() {
+      if (meta.fileId) return meta.fileId;
+      const q = encodeURIComponent("name='progress.json' and trashed=false");
+      const r = await api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&fields=files(id)`);
+      const j = await r.json();
+      meta.fileId = j.files && j.files[0] ? j.files[0].id : null; put();
+      return meta.fileId;
+    }
+    async function download(id) {
+      try { return await (await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json(); }
+      catch (e) { if (e.status === 404) { meta.fileId = null; put(); return null; } throw e; }
+    }
+    async function upload(text) {
+      if (meta.fileId) {
+        try {
+          await api(`https://www.googleapis.com/upload/drive/v3/files/${meta.fileId}?uploadType=media`,
+            { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
+          return;
+        } catch (e) { if (e.status !== 404) throw e; meta.fileId = null; }
+      }
+      const bd = 'catanki' + Date.now();
+      const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        JSON.stringify({ name: 'progress.json', parents: ['appDataFolder'] }) +
+        `\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${bd}--`;
+      const r = await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
+        { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body });
+      meta.fileId = (await r.json()).id; put();
+    }
+    function applyMerged(m) {
+      const lifeChanged = JSON.stringify(m.life) !== JSON.stringify(state.life);
+      if (lifeChanged) { cancelDisplay(); undoStack.length = 0; }
+      const curId = currentCard ? String(currentCard.id) : null;
+      state = m; PMAP = null;
+      saveState(true);
+      if (lifeChanged) { syncShown(); initSlotDOM(); }
+      const cur = curId && state.cards.find(c => String(c.id) === curId);
+      if (isRevealed && cur && !cur.suspended) {
+        currentCard = cur;
+        document.getElementById('card-q').textContent = cq(cur); document.getElementById('card-a').textContent = ca(cur);
+      } else renderCard();
+      if (document.getElementById('modal-deck').classList.contains('open')) { renderBooks(); renderCardList(); }
+      if (lifeChanged && state.life.done) showResultModal();
+    }
+    async function sync(reason) {
+      if (!meta.connected) return;
+      if (busy) { again = true; return; }
+      if (!hasToken() || !navigator.onLine) { paint(); return; }
+      if (document.getElementById('modal-review').classList.contains('open')) { schedule(20000); return; } // 確認画面で編集中は待つ
+      busy = true; msg = ''; paint();
+      try {
+        const id = await findFile();
+        const remote = id ? await download(id) : null;
+        const rs = remote && remote.state && Array.isArray(remote.state.cards) ? remote.state : null;
+        if (rs) {
+          const merged = mergeStates(state, rs);
+          if (JSON.stringify(merged) !== JSON.stringify(state)) applyMerged(merged);
+        }
+        const myGen = gen;
+        const text = JSON.stringify({ format: 'cat-anki-sync', schema: 1, savedAt: new Date().toISOString(), state });
+        if (!rs || JSON.stringify(state) !== JSON.stringify(rs)) await upload(text);
+        if (gen === myGen) meta.dirty = false;
+        meta.lastSync = Date.now(); put();
+      } catch (e) {
+        msg = e.auth ? '' : '同期に失敗しました（' + (e.message || e) + '）。あとで自動でやり直します';
+        if (!e.auth) schedule(60000);
+      } finally {
+        busy = false; paint();
+        if (again) { again = false; setTimeout(() => sync('again'), 500); }
+      }
+    }
+    function schedule(ms) { clearTimeout(timer); timer = setTimeout(() => sync('timer'), ms); }
+    function markDirty() {
+      gen++;
+      if (!meta.connected) return;
+      if (!meta.dirty) { meta.dirty = true; put(); paint(); }
+      schedule(90000);                                    // 操作が止まって1分半たったら送る
+    }
+    function flush(reason) { if (meta.connected && meta.dirty) sync(reason); }
+    function ratedOne() { if (++rated % 15 === 0) flush('rated'); }  // 15枚ごとにも送る
+    function boot() {
+      paint();
+      let n = 0;
+      const wait = setInterval(() => {
+        if (initClient() || ++n > 40) {
+          clearInterval(wait);
+          if (meta.connected && hasToken()) sync('boot');
+          paint();
+        }
+      }, 500);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flush('hidden');
+        else if (meta.connected && hasToken() && Date.now() - (meta.lastSync || 0) > 30000) sync('resume');
+        else paint();
+      });
+      window.addEventListener('pagehide', () => flush('pagehide'));
+      window.addEventListener('online', () => flush('online'));
+      setInterval(paint, 60000);                          // ログイン期限の表示を更新
+    }
+    function tap() { if (!meta.connected || !hasToken()) login(); else sync('manual'); }
+    return { boot, login, logout, sync, flush, markDirty, ratedOne, tap, paint };
+  })();
+  window.__catAnkiMerge = mergeStates;   // 動作テスト用
+
+  document.getElementById('btn-sync-login').onclick = () => Sync.login();
+  document.getElementById('btn-sync-now').onclick = () => Sync.tap();
+  document.getElementById('btn-sync-out').onclick = () => Sync.logout();
+
   // Boot
+  (() => {
+    const cb = document.createElement('button');
+    cb.id = 'btn-cloud'; cb.onclick = () => Sync.tap();
+    document.getElementById('ui-fsrs-stat').before(cb);
+  })();
   (() => {
     const btn = document.createElement('button');
     btn.className = 'icon-btn'; btn.id = 'btn-undo'; btn.title = '直前の評価を取り消す (Z)'; btn.textContent = '↩️';
@@ -2197,7 +2464,7 @@
   })();
   initSlotDOM();
   renderCard();
-  if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); saveState(); updateLifeHeader(); }
+  if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); saveState(true); updateLifeHeader(); }
   (() => {
     const eb = document.createElement('button');
     eb.className = 'icon-btn'; eb.textContent = '✏️'; eb.title = 'このカードを編集';
@@ -2206,9 +2473,10 @@
     document.getElementById('ui-fsrs-stat').after(eb);
   })();
   drawCat(0); requestAnimationFrame(walkLoop);
+  Sync.boot();
   scheduleRank(); // 順位表は初回描画後に作成（ペースごとにキャッシュ）
   setInterval(() => { if (!currentCard && !document.querySelector('.modal-bg.open')) renderCard(); }, 30000); // 学習中カードの期限到来を拾う
-  if (state.life.age >= 12 && !state.life.done) { completeLife(); syncShown(); saveState(); } // 旧データの12歳到達分
+  if (state.life.age >= 12 && !state.life.done) { completeLife(); syncShown(); saveState(true); } // 旧データの12歳到達分
   if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
 })();
 </script>
