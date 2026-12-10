@@ -581,6 +581,7 @@
         <div style="margin-top:10px;font-size:12px;">新規カードの順番
           <select id="set-order"><option value="rateLow">正答率が低い順</option><option value="rateHigh">正答率が高い順</option><option value="book">本の順</option></select>
         </div>
+        <div style="margin-top:8px;font-size:12px;">分野で絞り込む <select id="set-tag" style="max-width:100%;"><option value="">すべての分野</option></select></div>
         <div style="margin-top:8px;font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
           <label style="display:inline;margin:0;color:#e5e7eb;"><input type="checkbox" id="rf-on" style="width:auto;"> 正答率で絞り込む</label>
           <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
@@ -872,7 +873,7 @@
     return {
       settings: {
         retention: 0.90,
-        newCap: 20,
+        newCap: 80,
         lSteps: [1, 10],
         rSteps: [10],
         maxInterval: 36500,
@@ -947,7 +948,8 @@
       };
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
       if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.doneToday = 0; m.stats.planToday = 0; m.stats.lastDay = todayStr(); }
-      if (!m.life.perAge) m.life.perAge = 1;   // v1.7以前の猫は1枚で1歳
+      if (!m.life.perAge) m.life.perAge = 1;
+      if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
       const ck = 'corrupt_' + Date.now();
@@ -1082,6 +1084,13 @@
     if (!state.stats.planToday) state.stats.planToday = estimatePlan();
   }
   // --- v1.8 成長ペース：今日の予定回答数 ÷ (12歳×匹数) ＝ 1歳に必要な回答数 ---
+  function tagKey(t) { return `${t['大科目'] || ''}｜${t['中科目'] || ''}｜${t['小科目'] || ''}`; }
+  function tagOk(c) {
+    const f = state.settings.tagFilter;
+    if (!f || !c.src) return true;
+    const hit = pmap().get(c.src.b + ':' + c.src.p);
+    return !hit || tagKey(hit.p.tags || {}) === f;
+  }
   function rateOk(c) {
     const f = state.settings.rateFilter;
     if (!f || !f.on || c.rate == null) return true;
@@ -1091,7 +1100,7 @@
     const end = nextDayStart();
     const cs = state.cards.filter(c => !c.suspended);
     const due = cs.filter(c => c.state !== 'new' && c.due < end).length;
-    const nw = cs.filter(c => c.state === 'new' && rateOk(c)).length;
+    const nw = cs.filter(c => c.state === 'new' && rateOk(c) && tagOk(c)).length;
     const capLeft = Math.max(0, state.settings.newCap - state.stats.newToday);
     const perNew = (state.settings.lSteps.length || 1) + 0.5;           // 新規1枚あたりの平均回答数（学習ステップ分）
     return Math.round((state.stats.doneToday || 0) + due * 1.1 + Math.min(nw, capLeft) * perNew);
@@ -1104,13 +1113,24 @@
       return Math.max(1, Math.min(50, Math.round(plan / (12 * Math.max(1, p.cats || 3)))));
     } catch (e) { return 1; }     // 起動直後（stateの準備前）
   }
+  function celebrateIfDone() {
+    if (!state.stats.doneToday || state.stats.celebratedDay === todayStr()) return;
+    state.stats.celebratedDay = todayStr(); saveState(true);
+    const today = new Date().toLocaleDateString('ja-JP');
+    const cats = state.zukan.filter(z => z.date === today).reverse();
+    const box = document.getElementById('celebrate-cats');
+    box.innerHTML = cats.length
+      ? cats.map((z, i) => `<div class="cpop" style="animation-delay:${(i * 0.18).toFixed(2)}s"><div style="font-size:44px;">🐱</div><div style="font-size:11px;color:#fde68a;max-width:110px;">${esc(z.title)}</div></div>`).join('')
+      : `<div style="font-size:13px;color:#e5e7eb;">今日は猫が育ちきりませんでした。今の猫は${state.life.age}歳。明日もいこう！</div>`;
+    document.getElementById('celebrate').style.display = 'flex';
+  }
   function pickNextCard() {
     rollDay();
     const now = Date.now();
     const cards = state.cards.filter(c => !c.suspended);
     const dueCards = cards.filter(c => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due);
     const ord = state.settings.newOrder || 'book';
-    const newCards = cards.filter(c => c.state === 'new' && rateOk(c));
+    const newCards = cards.filter(c => c.state === 'new' && rateOk(c) && tagOk(c));
     if (ord !== 'book') newCards.sort((a, b) => {        // 正答率のないカード（手入力など）は先頭
       const ra = a.rate == null ? -1 : a.rate, rb = b.rate == null ? -1 : b.rate;
       return ord === 'rateLow' ? ra - rb : (rb === -1 ? 1 : ra === -1 ? -1 : rb - ra);
@@ -1740,6 +1760,7 @@
 
     box.classList.remove('book-card');
     if (!currentCard) {
+      celebrateIfDone();
       if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
@@ -2078,6 +2099,12 @@
     }).join('') || '<div style="font-size:11px;color:var(--muted);margin-top:4px;">まだ問題集はありません</div>';
     const s = state.settings;
     document.getElementById('set-order').value = s.newOrder || 'rateLow';
+    (() => {
+      const sel = document.getElementById('set-tag'); const keys = new Set();
+      state.books.forEach(bk => bk.problems.forEach(p => { const t = p.tags || {}; if (t['小科目']) keys.add(tagKey(t)); }));
+      sel.innerHTML = '<option value="">すべての分野</option>' + [...keys].sort().map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+      sel.value = s.tagFilter || '';
+    })();
     document.getElementById('rf-on').checked = !!s.rateFilter.on;
     document.getElementById('rf-min').value = s.rateFilter.min;
     document.getElementById('rf-max').value = s.rateFilter.max;
@@ -2098,12 +2125,13 @@
   const saveOrder = () => {
     const s = state.settings;
     s.newOrder = document.getElementById('set-order').value;
+    s.tagFilter = document.getElementById('set-tag').value;
     const mn = Number(document.getElementById('rf-min').value), mx = Number(document.getElementById('rf-max').value);
     state.meta.settingsAt = Date.now();
     s.rateFilter = { on: document.getElementById('rf-on').checked, min: isFinite(mn) ? Math.max(0, Math.min(100, mn)) : 0, max: isFinite(mx) && document.getElementById('rf-max').value !== '' ? Math.max(0, Math.min(100, mx)) : 100 };
     saveState(); if (!isRevealed) renderCard();
   };
-  ['set-order', 'rf-on', 'rf-min', 'rf-max'].forEach(id => { document.getElementById(id).onchange = saveOrder; });
+  ['set-order', 'set-tag', 'rf-on', 'rf-min', 'rf-max'].forEach(id => { document.getElementById(id).onchange = saveOrder; });
 
   document.getElementById('in-book').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
@@ -2124,7 +2152,7 @@
       const prev = old && old.problems.find(x => x.id === p.id);
       if (prev && prev.verified) { kept++; return prev; }     // 確認済みの問題（自分で直した内容）は残す
       return {
-        id: p.id, no: p.no, year: p.year || '', part: p.part || '', chapter: p.chapter || '', theme: p.theme || '',
+        id: p.id, no: p.no, year: p.year || '', part: p.part || '', chapter: p.chapter || '', theme: p.theme || '', tags: p.tags || {},
         points: p.points ?? null, rate: p.rate ?? null, type: p.type || 'other', stem: p.stem || '',
         choices: (p.choices || []).map(c => ({ label: c.label, text: c.text || '', judge: c.judge || null, expl: c.expl || '' })),
         combos: p.combos || {}, answer: p.answer || [], summary: p.summary || '', pages: p.pages || { q: null, a: [] },
@@ -2582,5 +2610,11 @@
   if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
 })();
 </script>
+<style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
+<div id="celebrate" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
+  <div style="font-size:20px;color:#fde68a;margin-bottom:14px;">🎉 今日の目標達成！</div>
+  <div id="celebrate-cats" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:95vw;"></div>
+  <div style="font-size:12px;color:#9ca3af;margin-top:16px;">タップで閉じる</div>
+</div>
 </body>
 </html>
