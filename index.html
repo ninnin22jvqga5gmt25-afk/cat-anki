@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.5</title>
+<title>猫人生スロット ANKI v2.6</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -260,6 +260,17 @@
   .res-card.frame-blue { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59,130,246,0.4); }
   .res-card.frame-gold { border-color: #f59e0b; box-shadow: 0 0 24px rgba(245,158,11,0.55); }
   .res-card.frame-rainbow { border-color: #f472b6; box-shadow: 0 0 28px rgba(244,114,182,0.7); }
+  .res-card.frame-space {
+    background: radial-gradient(1px 1px at 15% 20%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 70% 15%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 40% 70%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 85% 60%, #fff 50%, transparent 60%), linear-gradient(160deg, #0b1440, #1b0b3a 60%, #04060f);
+    border: 3px solid #7dd3fc; box-shadow: 0 0 30px rgba(125,211,252,0.8), 0 0 14px rgba(244,114,182,0.7);
+  }
+  .astro-cutin { position: absolute; inset: 0; z-index: 56; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+    background: radial-gradient(1px 1px at 10% 20%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 30% 60%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 55% 15%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 80% 40%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 90% 80%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 20% 85%, #fff 50%, transparent 60%), radial-gradient(circle at 50% 120%, #1e3a8a, #050816 70%);
+    animation: pcFade 4.5s ease-out forwards; }
+  .ac-rocket { position: absolute; left: 50%; font-size: 64px; animation: acLaunch 2.2s ease-in forwards; filter: drop-shadow(0 18px 12px rgba(255,150,50,.9)); }
+  @keyframes acLaunch { 0% { transform: translate(-50%, 340px) rotate(-45deg); } 25% { transform: translate(-50%, 300px) rotate(-45deg); } 100% { transform: translate(-50%, -420px) rotate(-45deg); } }
+  .ac-name { font-size: 50px; font-weight: 900; line-height: 1.15; background: linear-gradient(180deg, #e0f2fe, #7dd3fc 45%, #f472b6); -webkit-background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #fff; filter: drop-shadow(0 0 16px rgba(125,211,252,.9)); opacity: 0; animation: acName 4.5s ease-out forwards; }
+  @keyframes acName { 0%, 30% { opacity: 0; transform: scale(2.4); } 40% { opacity: 1; transform: scale(1); } 46% { transform: scale(1.1); } 52%, 100% { opacity: 1; transform: scale(1); } }
   .res-card.frame-blackrainbow {
     background: linear-gradient(160deg, #050505, #18181b);
     border: 3px solid #fff;
@@ -640,7 +651,7 @@
           <tr><td class="t-rainbow">■ 虹</td><td>+15〜20</td><td>0.3%</td></tr>
         </tbody>
       </table>
-      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%</p>
+      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%<br>🚀 宇宙飛行士猫：12歳の締めに平均0.3%（順位が高いほど選ばれやすい。1位で約0.9%）</p>
       <p style="font-weight:700;margin-top:8px;">隠し素質（設定1〜6）の振り分け</p>
       <table>
         <tbody>
@@ -830,6 +841,7 @@
         <button class="btn-sub" data-demo="freeze">✨ ロングフリーズ</button>
         <button class="btn-sub" data-demo="set6">設定6で即転生</button>
         <button class="btn-sub" data-demo="puchi">👑 ぷち降臨</button>
+        <button class="btn-sub" data-demo="astro">🚀 宇宙飛行士猫（演出だけ）</button>
       </div>
     </div>
   </div>
@@ -1651,8 +1663,15 @@
     else if (pct <= 12) { title = '商店街のボス猫'; frame = 'frame-gold'; }
     else if (pct <= 35) { title = '幸せな飼い猫'; frame = 'frame-blue'; }
     if (life.puchi) { title = '👑 ぷち（ULTRA RARE）／' + title; frame = 'frame-blackrainbow'; }
+    // v2.6 締めのイベント：宇宙飛行士猫。平均0.3%、順位が高いほど選ばれやすい（1位で約0.9%・真ん中で約0.23%）
+    const u = Math.min(1, Math.max(0, (rankNum - 1) / 41000));
+    const astro = life.forceAstro || Math.random() < 0.003 * 3 * (1 - u) * (1 - u);
+    if (astro) {
+      title = '🚀 宇宙飛行士猫／' + title; frame = 'frame-space';
+      (life.events = life.events || []).push({ a: 12, t: '🚀 宇宙飛行士猫に選ばれ、宇宙へ旅立った！', k: 'rainbow', v: 999 });
+    }
     life.done = true;
-    life.result = { title, frame, total, rank: rankNum };
+    life.result = { title, frame, total, rank: rankNum, astro };
     state.zukan.unshift({
       num: life.num, title, total, rank: rankNum, setting: life.setting, frame,
       date: new Date().toLocaleDateString('ja-JP')
@@ -1708,7 +1727,11 @@
     const after = shown.stats.reduce((a, b) => a + b, 0);
     if (after > before) popGain(before, after);
     catEvent(plan.event || makeEvent(plan, shown.age));
-    if (state.life.done) showResultModal();
+    if (state.life.done) {
+      const L = state.life;
+      if (L.result && L.result.astro && !L.astroShown) { L.astroShown = true; saveState(true); astroFanfare(); setTimeout(showResultModal, 4600); }
+      else showResultModal();
+    }
   }
 
   function triggerSpin() {
@@ -1973,10 +1996,21 @@
     '...koooooooooooowwwk....',
     '....kooooooooooooook....'
   ];
-  const SPRITE_LEGS = [
-    ['....kok.kok..kok.kok....', '....ww..ww...ww..ww.....'],
-    ['.....kokkok...kokkok....', '.....ww.ww....ww.ww.....']
+  // v2.6 4コマ歩き（後ろ足と前足が交互に動く。1＝足を上げている）
+  const GAIT = [
+    [[4, 0], [8, 0], [13, 0], [17, 0]],
+    [[5, 0], [8, 1], [13, 1], [16, 0]],
+    [[5, 0], [7, 0], [14, 0], [16, 0]],
+    [[5, 1], [8, 0], [14, 0], [17, 1]]
   ];
+  const SPRITE_LEGS = GAIT.map(legs => {
+    const r1 = Array(24).fill('.'), r2 = Array(24).fill('.');
+    legs.forEach(([c, up]) => {
+      r1[c] = 'k'; r1[c + 2] = 'k'; if (r1[c + 1] === '.') r1[c + 1] = up ? 'w' : 'o';
+      if (!up) { r2[c] = 'w'; r2[c + 1] = 'w'; }
+    });
+    return [r1.join(''), r2.join('')];
+  });
   const COATS = [
     { o: '#f4a261' }, { o: '#f7f7f7' }, { o: '#9aa1ab' }, { o: '#3b3b3b', e: '#ffd23f' }, { o: '#ecd2a0' },
     { o: '#f7f7f7', s: '#3b3b3b', pat: 'buchi' }, { o: '#f7f7f7', s: '#f4a261', t: '#3b3b3b', pat: 'mike' }
@@ -2049,12 +2083,12 @@
     }
     const k = 1 - walker.t / walker.dur, px = 58 / 24 * s;
     const base = shown.rush ? 70 : age <= 3 ? 30 : age >= 10 ? 15 : 22;
-    let speed = 0, legs = Math.floor(walkAcc) % 2, tail = 0, blink = false, y = 0, sx = 1, sy = 1;
+    let speed = 0, legs = Math.floor(walkAcc) % 4, tail = 0, blink = false, y = 0, sx = 1, sy = 1;
     switch (walker.act) {
       case 'walk':
         speed = base; walkAcc += dt * (shown.rush ? 14 : age <= 3 ? 9 : 7);
         y = -Math.abs(Math.sin(walkAcc * Math.PI)) * px * 0.6;                       // とことこ上下
-        tail = Math.floor(walkAcc / 2) % 2 ? 0 : 2; break;
+        tail = Math.floor(walkAcc / 4) % 2 ? 0 : 2; break;
       case 'sit':
         legs = 'loaf'; y = 2 * px; tail = Math.floor(walker.t / (age <= 3 ? 0.25 : 0.45)) % 2 + 1;
         if (Math.random() < dt * 0.15) catPop('♡'); break;
@@ -2088,6 +2122,17 @@
     beep(880, 0.08, 'triangle', 0.06); beep(1175, 0.1, 'triangle', 0.05, 0.07);
   };
   setInterval(() => { try { renderCatPanel(); } catch (_) {} }, 300000);   // 時間帯（朝・昼・夕方・夜）を更新
+  function astroFanfare() {
+    const app = document.getElementById('app');
+    const o = document.createElement('div'); o.className = 'astro-cutin';
+    o.innerHTML = '<div class="ac-rocket">🚀</div><div class="pc-rare">✨ SPACE CAT ✨</div><div class="ac-name">宇宙飛行士猫</div><div class="pc-sub">世界に1匹の猫が、宇宙へ選ばれた…！！</div>';
+    app.appendChild(o); setTimeout(() => o.remove(), 4500);
+    const tk = document.getElementById('event-ticker');
+    tk.className = 'event-ticker ev-rainbow'; tk.textContent = '12歳 🚀 宇宙飛行士猫に選ばれ、宇宙へ旅立った！';
+    [196, 262, 330, 392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) => beep(f, 0.4, i < 4 ? 'sawtooth' : 'square', 0.09, i * 0.12));
+    setTimeout(() => { flashColor('rainbow'); app.classList.remove('screen-shake-big'); void app.offsetWidth; app.classList.add('screen-shake-big'); }, 1300);
+    for (let i = 0; i < 4; i++) setTimeout(() => { burst(o, 'rainbow'); burst(o, 'gold'); }, 1500 + i * 500);
+  }
   function puchiFanfare() {
     const app = document.getElementById('app');
     const o = document.createElement('div'); o.className = 'puchi-cutin';
@@ -2480,6 +2525,7 @@
   document.querySelectorAll('[data-demo]').forEach(b => {
     b.onclick = () => {
       const mode = b.dataset.demo;
+      if (mode === 'astro') { document.getElementById('modal-demo').classList.remove('open'); astroFanfare(); return; }
       if (mode === 'set6' || mode === 'puchi') {
         if (!confirm(`現在の猫生を破棄して「${mode === 'puchi' ? 'ぷち' : '設定6'}」の猫生を始めます。よろしいですか？`)) return;
         cancelDisplay(); undoStack.length = 0;
