@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.3</title>
+<title>猫人生スロット ANKI v2.4</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -483,6 +483,25 @@
   #pg-scroll { flex: 1; overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
   #pg-scroll img { display: block; margin: 0 auto 6px; background: #fff; }
   .pg-sep { background: #111827; color: #9ca3af; font-size: 11px; padding: 3px 8px; }
+  /* --- v2.4 カードの上の紙面・蛍光ペン --- */
+  #pg-inline { display: none; margin: -4px -4px 10px; border: 1px solid #26324d; border-radius: 10px; overflow: hidden; background: #fff; cursor: default; flex-shrink: 0; }
+  #pg-inline.open { display: block; }
+  .pgi-bar { display: flex; gap: 4px; align-items: center; padding: 5px 6px; background: #111827; border-bottom: 1px solid #26324d; }
+  .pgi-bar .pg-tab { padding: 3px 9px; font-size: 12px; }
+  .pgi-bar .sp { flex: 1; }
+  .pgi-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+  .pgi-scroll img { display: block; max-width: none; background: #fff; }
+  .pgi-scroll .pg-sep { position: sticky; left: 0; }
+  #btn-page.on { background: #0f766e; border-color: #5eead4; }
+  .card-q, .card-a { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  mark.mk { color: #111; border-radius: 3px; padding: 0 1px; cursor: pointer; }
+  mark.mk-y { background: #fde047; } mark.mk-g { background: #86efac; } mark.mk-b { background: #93c5fd; } mark.mk-p { background: #f9a8d4; }
+  mark.mk.sel { outline: 2px solid #fff; }
+  #mk-bar { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 70; display: none; gap: 6px; align-items: center;
+    background: #111827; border: 1px solid #475569; border-radius: 12px; padding: 6px 8px; box-shadow: 0 6px 24px rgba(0,0,0,.6); }
+  #mk-bar.open { display: flex; }
+  #mk-bar button { border: 1px solid #374151; border-radius: 8px; height: 34px; min-width: 38px; font-size: 13px; font-weight: 800; cursor: pointer; color: #111; }
+  #mk-bar .mk-del, #mk-bar .mk-x { background: #1f2937; color: #e5e7eb; padding: 0 10px; }
 </style>
 </head>
 <body>
@@ -526,6 +545,18 @@
       <span class="fsrs-pill" id="ui-fsrs-stat">S:- D:- R:-%</span>
     </div>
     <div class="card-box" id="card-box">
+      <div id="pg-inline">
+        <div class="pgi-bar">
+          <button class="pg-tab on" data-pgi="q">問題</button>
+          <button class="pg-tab" data-pgi="a">解説</button>
+          <span class="sp"></span>
+          <button class="pg-tab" id="pgi-zo">－</button>
+          <button class="pg-tab" id="pgi-zi">＋</button>
+          <button class="pg-tab" id="pgi-big" title="全画面で見る">⛶</button>
+          <button class="pg-tab" id="pgi-close" title="閉じる">✕</button>
+        </div>
+        <div class="pgi-scroll" id="pgi-scroll"></div>
+      </div>
       <div class="card-q" id="card-q">読み込み中...</div>
       <div class="card-divider"></div>
       <div class="card-a" id="card-a"></div>
@@ -973,6 +1004,7 @@
       zukan: [],
       revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
       plan: null, // v2.2 180日計画
+      marks: {},  // v2.4 蛍光ペン { キー: { at, list: [{ f:'q'|'a', t:文字, c:色 }] } }
       cards: SAMPLE_CARDS.map((c, i) => makeCard(c[0], c[1], now + i))
     };
   }
@@ -1030,6 +1062,7 @@
         cards: Array.isArray(s.cards) ? s.cards : d.cards,
         lockedPlan: s.lockedPlan || null,
         plan: s.plan || null,
+        marks: (s.marks && typeof s.marks === 'object') ? s.marks : {},
         v: 2
       };
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
@@ -2033,6 +2066,7 @@
 
     box.classList.remove('book-card');
     if (!currentCard) {
+      renderInline();
       celebrateIfDone();
       if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
@@ -2044,10 +2078,10 @@
       document.getElementById('ui-fsrs-stat').textContent = 'S:- D:- R:-%';
       return;
     }
-    document.getElementById('card-q').textContent = cq(currentCard);
-    document.getElementById('card-a').textContent = ca(currentCard);
+    paintCardText();
     box.classList.toggle('book-card', !!currentCard.src);
     box.scrollTop = 0;
+    pgiWhich = null; renderInline();
 
     if (currentCard.state === 'new') {
       document.getElementById('ui-fsrs-stat').textContent = 'NEW (未学習)';
@@ -2063,7 +2097,8 @@
     if (!currentCard || isRevealed) return;
     isRevealed = true;
     document.getElementById('card-box').classList.add('revealed');
-    if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+    if (pgInline && cardPages(currentCard)) { pgiWhich = null; renderInline(); document.getElementById('card-box').scrollTop = 0; }
+    else if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
     document.getElementById('btn-show').style.display = 'none';
     document.getElementById('rate-btns').style.display = 'grid';
     [1, 2, 3, 4].forEach(r => {
@@ -2113,7 +2148,11 @@
   }
 
   // --- Event Listeners ---
-  document.getElementById('card-box').onclick = revealCard;
+  document.getElementById('card-box').onclick = e => {
+    if (e.target.closest('#pg-inline') || e.target.closest('mark.mk')) return;
+    if (String(window.getSelection() || '').trim()) return;     // 文字を選んでいるときは答えを出さない
+    revealCard();
+  };
   document.getElementById('btn-show').onclick = revealCard;
   document.querySelectorAll('.rate-btn').forEach(btn => {
     btn.onclick = () => rateCard(Number(btn.dataset.rate));
@@ -2596,7 +2635,7 @@
     if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); syncShown(); updateLifeHeader(); }
     if (!saveState()) toast('⚠️ 容量不足で保存できませんでした');
     if (!isRevealed || !currentCard) renderCard();
-    else { document.getElementById('card-q').textContent = cq(currentCard); document.getElementById('card-a').textContent = ca(currentCard); }
+    else paintCardText();
   }
   function validateProblem(p) {
     const iss = [];
@@ -2712,6 +2751,9 @@
     if ((rm.settingsAt || 0) > (lm.settingsAt || 0)) M.settings = { ...M.settings, ...R.settings };
     // v2.2 計画：最後に変えた側
     if (R.plan && (!L.plan || (R.plan.at || 0) > (L.plan.at || 0))) M.plan = R.plan;
+    // v2.4 蛍光ペン：問題ごとに、最後に変えた側
+    M.marks = { ...(L.marks || {}) };
+    Object.entries(R.marks || {}).forEach(([k, v]) => { if (!M.marks[k] || (v.at || 0) > (M.marks[k].at || 0)) M.marks[k] = v; });
     // 削除の記録
     const tomb = { cards: {}, books: {} };
     [L.tomb, R.tomb].forEach(t => {
@@ -2856,7 +2898,7 @@
       const cur = curId && state.cards.find(c => String(c.id) === curId);
       if (isRevealed && cur && !cur.suspended) {
         currentCard = cur;
-        document.getElementById('card-q').textContent = cq(cur); document.getElementById('card-a').textContent = ca(cur);
+        paintCardText();
       } else renderCard();
       if (document.getElementById('modal-deck').classList.contains('open')) { renderBooks(); renderCardList(); }
       paintTagBtn();
@@ -2948,7 +2990,7 @@
       PAGES.clear();
       (await PDB.keys()).forEach(k => { const [b, p] = String(k).split(':'); if (!PAGES.has(b)) PAGES.set(b, new Set()); PAGES.get(b).add(Number(p)); });
     } catch (e) { /* IndexedDBが使えない端末 */ }
-    paintPageBtn(); paintPagesInfo();
+    paintPagesInfo(); renderInline();
   }
   function paintPagesInfo() {
     const el = document.getElementById('pages-info'); if (!el) return;
@@ -3031,6 +3073,7 @@
   function paintPageBtn() {
     const b = document.getElementById('btn-page'); if (!b) return;
     b.style.display = cardPages(currentCard) ? 'grid' : 'none';
+    b.classList.toggle('on', pgInline);
   }
   let pgUrls = [], pgZoom = 1, pgInfo = null;
   async function showPages(which) {
@@ -3065,6 +3108,122 @@
     pgUrls.forEach(u => URL.revokeObjectURL(u)); pgUrls = [];
   };
 
+  // =================== v2.4 カードの上に紙面を開く ===================
+  let pgInline = false; try { pgInline = localStorage.getItem('cat_anki_pginline') === '1'; } catch (_) {}
+  let pgiWhich = null, pgiZoom = 1, pgiUrls = [], pgiToken = 0;
+  async function renderInline() {
+    const wrap = document.getElementById('pg-inline'), box = document.getElementById('pgi-scroll');
+    const info = pgInline ? cardPages(currentCard) : null;
+    paintPageBtn();
+    const tok = ++pgiToken;
+    if (!info) { wrap.classList.remove('open'); pgiUrls.forEach(u => URL.revokeObjectURL(u)); pgiUrls = []; box.innerHTML = ''; return; }
+    const which = pgiWhich || (isRevealed && info.a.length ? 'a' : info.q.length ? 'q' : 'a');
+    wrap.classList.add('open');
+    wrap.querySelectorAll('[data-pgi]').forEach(t => { t.classList.toggle('on', t.dataset.pgi === which); t.disabled = !(t.dataset.pgi === 'q' ? info.q : info.a).length; });
+    const list = which === 'q' ? info.q : info.a;
+    const frag = document.createDocumentFragment(), urls = [];
+    for (const n of list) {
+      const buf = await PDB.get(info.bk.id + ':' + n).catch(() => null);
+      if (tok !== pgiToken) { urls.forEach(u => URL.revokeObjectURL(u)); return; }
+      if (list.length > 1) { const sep = document.createElement('div'); sep.className = 'pg-sep'; sep.textContent = `PDF ${n}ページ${buf ? '' : '（画像なし）'}`; frag.appendChild(sep); }
+      if (!buf) continue;
+      const u = URL.createObjectURL(new Blob([buf], { type: 'image/avif' })); urls.push(u);
+      const im = document.createElement('img'); im.src = u; im.alt = `PDF ${n}ページ`; im.style.width = (100 * pgiZoom) + '%';
+      frag.appendChild(im);
+    }
+    pgiUrls.forEach(u => URL.revokeObjectURL(u)); pgiUrls = urls;
+    box.innerHTML = ''; box.appendChild(frag); box.scrollLeft = 0;
+  }
+  document.getElementById('pg-inline').addEventListener('click', e => e.stopPropagation());
+  document.querySelectorAll('[data-pgi]').forEach(t => t.onclick = () => { pgiWhich = t.dataset.pgi; renderInline(); });
+  const pgiSetZoom = z => { pgiZoom = Math.max(1, Math.min(3, z)); document.querySelectorAll('#pgi-scroll img').forEach(im => { im.style.width = (100 * pgiZoom) + '%'; }); };
+  document.getElementById('pgi-zi').onclick = () => pgiSetZoom(pgiZoom + 0.5);
+  document.getElementById('pgi-zo').onclick = () => pgiSetZoom(pgiZoom - 0.5);
+  document.getElementById('pgi-big').onclick = () => openPages(pgiWhich || (isRevealed ? 'a' : 'q'));
+  document.getElementById('pgi-close').onclick = () => { pgInline = false; try { localStorage.setItem('cat_anki_pginline', ''); } catch (_) {} renderInline(); };
+
+  // =================== v2.4 蛍光ペン（問題文・解説） ===================
+  // 問題集のカードは「本のID:問題ID」ごと、手入力カードはカードごとに保存。同じ問題の肢カードでは、問題文のマークを共有する。
+  const markKey = c => c ? (c.src ? 'b:' + c.src.b + ':' + c.src.p : 'c:' + c.id) : null;
+  const MK_CLASS = { y: 'mk-y', g: 'mk-g', b: 'mk-b', p: 'mk-p' };
+  function markedHtml(text, list, f) {
+    const rs = [];
+    list.forEach((m, i) => {
+      if (m.f !== f || !m.t) return;
+      let at = text.indexOf(m.t);
+      while (at >= 0) { rs.push({ s: at, e: at + m.t.length, i, c: m.c }); at = text.indexOf(m.t, at + m.t.length); }
+    });
+    rs.sort((a, b) => a.s - b.s || b.e - a.e);
+    let out = '', pos = 0;
+    rs.forEach(r => {
+      if (r.s < pos) return;                 // 重なりは先のマークを優先
+      out += esc(text.slice(pos, r.s)) + `<mark class="mk ${MK_CLASS[r.c] || 'mk-y'}" data-mi="${r.i}">${esc(text.slice(r.s, r.e))}</mark>`;
+      pos = r.e;
+    });
+    return out + esc(text.slice(pos));
+  }
+  function paintCardText() {
+    const c = currentCard; if (!c) return;
+    const k = markKey(c), list = ((state.marks || {})[k] || {}).list || [];
+    document.getElementById('card-q').innerHTML = markedHtml(cq(c), list, 'q');
+    document.getElementById('card-a').innerHTML = markedHtml(ca(c), list, 'a');
+  }
+  let mkSel = null, mkDel = null;
+  const mkBar = document.getElementById('mk-bar');
+  function mkShow(mode) {
+    mkBar.classList.toggle('open', !!mode);
+    mkBar.querySelectorAll('.mk-c').forEach(b => { b.style.display = mode === 'add' ? '' : 'none'; });
+    document.getElementById('mk-del').style.display = mode === 'del' ? '' : 'none';
+    if (mode !== 'del') { mkDel = null; document.querySelectorAll('mark.mk.sel').forEach(m => m.classList.remove('sel')); }
+  }
+  document.addEventListener('selectionchange', () => {
+    if (mkDel) return;
+    const s = window.getSelection();
+    const t = s && s.rangeCount ? String(s).replace(/\s+$/, '').replace(/^\s+/, '') : '';
+    let f = null;
+    if (t && currentCard) {
+      const r = s.getRangeAt(0), el = n => n && (n.nodeType === 1 ? n : n.parentElement);
+      const a = el(r.startContainer) && el(r.startContainer).closest('#card-q, #card-a');
+      const b = el(r.endContainer) && el(r.endContainer).closest('#card-q, #card-a');
+      if (a && a === b) f = a.id === 'card-q' ? 'q' : 'a';
+    }
+    if (f && t.length >= 1) { mkSel = { f, t, k: markKey(currentCard) }; mkShow('add'); }
+    else { mkSel = null; if (mkBar.classList.contains('open')) mkShow(null); }
+  });
+  function marksChanged(k, list) {
+    state.marks = state.marks || {};
+    state.marks[k] = { at: Date.now(), list };
+    saveState(); paintCardText();
+  }
+  // ボタンを押しても選択が消えないように
+  mkBar.addEventListener('pointerdown', e => e.preventDefault());
+  mkBar.addEventListener('mousedown', e => e.preventDefault());
+  mkBar.querySelectorAll('.mk-c').forEach(b => b.onclick = () => {
+    if (!mkSel || mkSel.k !== markKey(currentCard)) { mkShow(null); return; }
+    const list = [...(((state.marks || {})[mkSel.k] || {}).list || [])];
+    if (!list.some(m => m.f === mkSel.f && m.t === mkSel.t)) list.push({ f: mkSel.f, t: mkSel.t, c: b.dataset.mk });
+    else list.forEach(m => { if (m.f === mkSel.f && m.t === mkSel.t) m.c = b.dataset.mk; });
+    const k = mkSel.k; mkSel = null;
+    try { window.getSelection().removeAllRanges(); } catch (_) {}
+    marksChanged(k, list); mkShow(null);
+  });
+  document.getElementById('card-box').addEventListener('click', e => {
+    const m = e.target.closest('mark.mk'); if (!m || !currentCard) return;
+    if (String(window.getSelection() || '').trim()) return;
+    e.stopPropagation();
+    document.querySelectorAll('mark.mk.sel').forEach(x => x.classList.remove('sel'));
+    const i = Number(m.dataset.mi);
+    document.querySelectorAll(`mark.mk[data-mi="${i}"]`).forEach(x => x.classList.add('sel'));
+    mkShow('del'); mkDel = { k: markKey(currentCard), i };
+  }, true);
+  document.getElementById('mk-del').onclick = () => {
+    if (!mkDel) return;
+    const list = [...(((state.marks || {})[mkDel.k] || {}).list || [])];
+    list.splice(mkDel.i, 1);
+    const k = mkDel.k; mkDel = null; mkShow(null); marksChanged(k, list);
+  };
+  document.getElementById('mk-x').onclick = () => { mkDel = null; mkSel = null; try { window.getSelection().removeAllRanges(); } catch (_) {} mkShow(null); };
+
   document.getElementById('btn-sync-login').onclick = () => Sync.login();
   document.getElementById('btn-sync-now').onclick = () => Sync.tap();
   document.getElementById('btn-sync-out').onclick = () => Sync.logout();
@@ -3088,12 +3247,12 @@
     const eb = document.createElement('button');
     eb.className = 'icon-btn'; eb.textContent = '✏️'; eb.title = 'このカードを編集';
     eb.style.cssText = 'width:24px;height:22px;font-size:11px;';
-    eb.onclick = () => { if (currentCard && editCard(currentCard)) { document.getElementById('card-q').textContent = cq(currentCard); document.getElementById('card-a').textContent = ca(currentCard); } };
+    eb.onclick = () => { if (currentCard && editCard(currentCard)) paintCardText(); };
     document.getElementById('ui-fsrs-stat').after(eb);
     const pb = document.createElement('button');
     pb.className = 'icon-btn'; pb.id = 'btn-page'; pb.textContent = '📄'; pb.title = '紙面を見る';
     pb.style.cssText = 'width:30px;height:22px;font-size:12px;margin-left:4px;';
-    pb.onclick = () => openPages();
+    pb.onclick = () => { pgInline = !pgInline; try { localStorage.setItem('cat_anki_pginline', pgInline ? '1' : ''); } catch (_) {} pgiWhich = null; renderInline(); if (pgInline) document.getElementById('card-box').scrollTop = 0; };
     eb.after(pb);
   })();
   loadPageIndex();
@@ -3110,6 +3269,14 @@
 })();
 </script>
 <style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
+<div id="mk-bar">
+  <button class="mk-c" data-mk="y" style="background:#fde047">🖍</button>
+  <button class="mk-c" data-mk="g" style="background:#86efac">🖍</button>
+  <button class="mk-c" data-mk="b" style="background:#93c5fd">🖍</button>
+  <button class="mk-c" data-mk="p" style="background:#f9a8d4">🖍</button>
+  <button class="mk-del" id="mk-del">🗑 消す</button>
+  <button class="mk-x" id="mk-x">✕</button>
+</div>
 <div id="celebrate" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
   <div style="font-size:20px;color:#fde68a;margin-bottom:14px;">🎉 今日の目標達成！</div>
   <div id="celebrate-cats" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:95vw;"></div>
