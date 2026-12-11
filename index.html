@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.4</title>
+<title>猫人生スロット ANKI v2.5</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -374,7 +374,7 @@
   @keyframes popUp { 0% { transform: translateY(6px) scale(0.5); opacity: 0; } 20% { opacity: 1; transform: scale(1.15); } 100% { transform: translateY(-16px); opacity: 0; } }
   /* --- v1.7 背景（CSS）・ぷち --- */
   #cat-bg { position: absolute; inset: 0; z-index: 0; transition: filter 1s; }
-  #cat-bg.stray {
+  #cat-bg.sc-alley {
     background:
       radial-gradient(circle at 20% 9px, rgba(255,220,140,0.7) 0 3px, rgba(255,220,140,0.18) 12px, transparent 34px),
       linear-gradient(180deg, rgba(8,12,24,0.35), rgba(8,12,24,0.7)),
@@ -382,20 +382,55 @@
       repeating-linear-gradient(0deg, transparent 0 9px, rgba(0,0,0,0.35) 9px 10px),
       repeating-linear-gradient(90deg, #6b3f2a 0 22px, #5a3322 22px 23px);
   }
-  #cat-bg.stray::before { content: ''; position: absolute; left: calc(20% - 1px); top: 10px; bottom: 12px; width: 3px; background: #23262c; }
-  #cat-bg.stray::after { content: ''; position: absolute; right: 12%; bottom: 12px; width: 32px; height: 18px; background: linear-gradient(#c89b62, #a87a45); border-top: 3px solid #dcb57f; opacity: 0.8; }
-  #cat-bg.house {
+  #cat-bg.sc-alley::before { content: ''; position: absolute; left: calc(20% - 1px); top: 10px; bottom: 12px; width: 3px; background: #23262c; }
+  #cat-bg.sc-alley::after { content: ''; position: absolute; right: 12%; bottom: 12px; width: 32px; height: 18px; background: linear-gradient(#c89b62, #a87a45); border-top: 3px solid #dcb57f; opacity: 0.8; }
+  #cat-bg.sc-living {
     background:
       radial-gradient(ellipse at 78% 35%, rgba(255,236,190,0.28), transparent 50%),
       linear-gradient(0deg, transparent 0 13px, transparent 13px),
       repeating-linear-gradient(90deg, #5a2d1c 0 38px, #47220f 38px 39px) bottom / 100% 13px no-repeat,
       linear-gradient(180deg, #3d2b22, #2c1e17);
   }
-  #cat-bg.house::before { content: ''; position: absolute; right: 10%; top: 7px; width: 46px; height: 28px; background: linear-gradient(180deg, #8fc9ff, #d5ecff); border: 3px solid #e9dcc6; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); opacity: 0.55; top: 20px; }
-  #cat-bg.house::after { content: ''; position: absolute; left: 6%; bottom: 3px; width: 40%; height: 8px; border-radius: 3px; background: repeating-linear-gradient(90deg, #d8b98a 0 3px, #c9a674 3px 6px); }
+  #cat-bg.sc-living::before { content: ''; position: absolute; right: 10%; top: 7px; width: 46px; height: 28px; background: linear-gradient(180deg, #8fc9ff, #d5ecff); border: 3px solid #e9dcc6; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); opacity: 0.55; top: 20px; }
+  #cat-bg.sc-living::after { content: ''; position: absolute; left: 6%; bottom: 3px; width: 40%; height: 8px; border-radius: 3px; background: repeating-linear-gradient(90deg, #d8b98a 0 3px, #c9a674 3px 6px); }
   #cat-bg.t0 { filter: brightness(1.12); }
   #cat-bg.t2 { filter: sepia(0.35) saturate(1.3) hue-rotate(-15deg); }
   #cat-bg.t3 { filter: brightness(0.7) saturate(0.8) hue-rotate(15deg); }
+  /* --- v2.5 背景のバリエーション・時間帯 --- */
+  #cat-tod { position: absolute; inset: 0; z-index: 0; pointer-events: none; transition: background 2s; }
+  #cat-tod.morning { background: linear-gradient(180deg, rgba(255,190,200,.22), transparent 70%); }
+  #cat-tod.evening { background: linear-gradient(180deg, rgba(255,120,40,.34), rgba(120,40,80,.2)); }
+  #cat-tod.night { background: radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 37% 9%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 63% 22%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 88% 12%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 75% 6%, #fff 50%, transparent 60%), linear-gradient(180deg, rgba(5,10,40,.6), rgba(5,10,40,.4)); }
+  #cat-tod.night.in { background: linear-gradient(180deg, rgba(10,12,40,.5), rgba(10,12,40,.35)); }
+  #cat-bg.sc-park { background: radial-gradient(ellipse 22px 7px at 72% 22%, rgba(255,255,255,.9), transparent 70%), radial-gradient(ellipse 16px 5px at 40% 14%, rgba(255,255,255,.8), transparent 70%), linear-gradient(0deg, #3f7d3a 0 12px, #5aa84f 12px 14px, transparent 14px), linear-gradient(180deg, #7ec8f0, #c7ecff); }
+  #cat-bg.sc-park::before { content: ''; position: absolute; left: 14%; bottom: 12px; width: 6px; height: 26px; background: #6b4423; }
+  #cat-bg.sc-park::after { content: ''; position: absolute; left: calc(14% - 17px); bottom: 30px; width: 40px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #6cc35f, #2f7d32); }
+  #cat-bg.sc-shop { background: linear-gradient(0deg, #5d6169 0 12px, transparent 12px), repeating-linear-gradient(90deg, #d94848 0 7px, #f4efe6 7px 14px) 0 6px / 100% 9px no-repeat, repeating-linear-gradient(90deg, rgba(255,214,140,.55) 0 40px, rgba(60,40,30,.9) 40px 48px) 0 15px / 100% 47px no-repeat, #3a2d2a; }
+  #cat-bg.sc-shop::before { content: ''; position: absolute; left: 30%; top: 17px; width: 10px; height: 13px; border-radius: 45%; background: radial-gradient(circle, #ffb3a0, #e02c2c 70%); box-shadow: 0 0 8px rgba(255,80,60,.8); }
+  #cat-bg.sc-shop::after { content: ''; position: absolute; right: 8%; bottom: 12px; width: 16px; height: 30px; background: linear-gradient(180deg, #2f6fd6 0 40%, #e8f0ff 40% 75%, #2f6fd6 75%); border-radius: 2px; box-shadow: 0 0 6px rgba(120,180,255,.6); }
+  #cat-bg.sc-shrine { background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(0,0,0,.15) 14px 15px) 0 100% / 100% 12px no-repeat, linear-gradient(0deg, #9a9488 0 12px, transparent 12px), linear-gradient(180deg, #2c5a3a, #4f7f4a 60%, #6d8f5a); }
+  #cat-bg.sc-shrine::before { content: ''; position: absolute; left: 58%; bottom: 12px; width: 40px; height: 34px; border-left: 4px solid #d83a2a; border-right: 4px solid #d83a2a; box-sizing: border-box; }
+  #cat-bg.sc-shrine::after { content: ''; position: absolute; left: calc(58% - 6px); bottom: 42px; width: 52px; height: 4px; background: #d83a2a; border-top: 3px solid #2a1a18; box-shadow: 0 7px 0 -1px #d83a2a; }
+  #cat-bg.sc-harbor { background: linear-gradient(0deg, #7a5a3c 0 12px, #5b4129 12px 13px, transparent 13px), repeating-linear-gradient(180deg, #2b7bb9 0 3px, #3a8ccc 3px 6px) 0 26px / 100% 36px no-repeat, linear-gradient(180deg, #9fd3f5, #d8f0ff); }
+  #cat-bg.sc-harbor::before { content: ''; position: absolute; right: 14%; bottom: 30px; width: 9px; height: 30px; background: repeating-linear-gradient(180deg, #fff 0 6px, #e23 6px 12px); clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+  #cat-bg.sc-harbor::after { content: ''; position: absolute; left: 22%; top: 8px; width: 14px; height: 14px; border-radius: 50%; background: #ffe27a; box-shadow: 0 0 10px #ffd34d; }
+  #cat-bg.sc-washitsu { background: linear-gradient(0deg, #b9b27a 0 12px, transparent 12px), repeating-linear-gradient(90deg, transparent 0 46px, #6b5a3a 46px 48px) 0 100% / 100% 12px no-repeat, repeating-linear-gradient(90deg, rgba(120,100,70,.5) 0 2px, transparent 2px 16px), repeating-linear-gradient(0deg, rgba(120,100,70,.5) 0 2px, transparent 2px 14px), #f1ead8; }
+  #cat-bg.sc-washitsu::before { content: ''; position: absolute; left: 18%; bottom: 10px; width: 26px; height: 6px; border-radius: 3px; background: #7a3e8e; }
+  #cat-bg.sc-washitsu::after { content: ''; position: absolute; right: 16%; top: 8px; width: 14px; height: 34px; background: linear-gradient(180deg, #5b3a1e 0 3px, #efe6cf 3px 85%, #5b3a1e 85%); }
+  #cat-bg.sc-engawa { background: repeating-linear-gradient(90deg, #b07a46 0 22px, #9b6a3c 22px 23px) 0 100% / 100% 13px no-repeat, linear-gradient(180deg, #8fd0f2 0 40%, #6fb85e 40% 70%, #4d9a46 70%); }
+  #cat-bg.sc-engawa::before { content: ''; position: absolute; left: 10%; bottom: 13px; width: 20px; height: 10px; border-radius: 0 0 10px 10px; background: radial-gradient(circle at 50% 0, #ff5a5a 0 7px, #fff 7px 8px, #3a9a3a 8px); }
+  #cat-bg.sc-engawa::after { content: ''; position: absolute; right: 20%; top: 4px; width: 8px; height: 10px; border-radius: 50% 50% 30% 30%; background: rgba(200,240,255,.9); box-shadow: 0 9px 0 -3px #e33; animation: furin 2.4s ease-in-out infinite; transform-origin: 50% 0; }
+  @keyframes furin { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+  #cat-bg.sc-bedroom { background: linear-gradient(0deg, #c9a27a 0 12px, transparent 12px), radial-gradient(circle, rgba(255,255,255,.4) 2px, transparent 2.5px) 0 0 / 14px 14px, #e8a7b5; }
+  #cat-bg.sc-bedroom::before { content: ''; position: absolute; right: 6%; bottom: 12px; width: 70px; height: 16px; background: linear-gradient(180deg, #fff 0 6px, #7fb3e8 6px); border-radius: 4px 4px 0 0; }
+  #cat-bg.sc-bedroom::after { content: ''; position: absolute; left: 12%; top: 10px; width: 22px; height: 18px; background: linear-gradient(180deg, #9bd6ff, #e6f6ff); border: 2px solid #fff; border-radius: 50% 50% 2px 2px; }
+  #cat-bg.sc-kotatsu { background: linear-gradient(0deg, #c9b08a 0 12px, transparent 12px), linear-gradient(180deg, #e9dcc3, #d9c7a6); }
+  #cat-bg.sc-kotatsu::before { content: ''; position: absolute; left: 40%; bottom: 12px; width: 58px; height: 14px; background: repeating-linear-gradient(90deg, #c0392b 0 6px, #e67e22 6px 12px); border-radius: 6px 6px 0 0; border-top: 4px solid #8b5a2b; }
+  #cat-bg.sc-kotatsu::after { content: ''; position: absolute; left: calc(40% + 22px); bottom: 30px; width: 10px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #ffb347, #f57c00); box-shadow: 12px 1px 0 -1px #f57c00; }
+  #cat-walker { cursor: pointer; }
+  #cat-strip .cs-top, #cat-strip .event-ticker { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 1px 3px #000; }
+  #cat-strip .cs-rank { color: #e5e7eb; }
+  #cat-strip .ev-blue { color: #bfdbfe; }
   #cat-bg.puchi { box-shadow: inset 0 0 20px rgba(255,215,0,0.5); }
   .cs-top { position: relative; z-index: 2; }
   #cat-strip .cs-top, #cat-strip .event-ticker { text-shadow: 0 1px 2px rgba(0,0,0,0.9), 0 0 4px rgba(0,0,0,0.6); }
@@ -484,12 +519,12 @@
   #pg-scroll img { display: block; margin: 0 auto 6px; background: #fff; }
   .pg-sep { background: #111827; color: #9ca3af; font-size: 11px; padding: 3px 8px; }
   /* --- v2.4 カードの上の紙面・蛍光ペン --- */
-  #pg-inline { display: none; margin: -4px -4px 10px; border: 1px solid #26324d; border-radius: 10px; overflow: hidden; background: #fff; cursor: default; flex-shrink: 0; }
-  #pg-inline.open { display: block; }
+  #pg-inline { display: none; position: absolute; inset: 0; z-index: 35; flex-direction: column; background: #fff; }
+  #pg-inline.open { display: flex; }
   .pgi-bar { display: flex; gap: 4px; align-items: center; padding: 5px 6px; background: #111827; border-bottom: 1px solid #26324d; }
   .pgi-bar .pg-tab { padding: 3px 9px; font-size: 12px; }
   .pgi-bar .sp { flex: 1; }
-  .pgi-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; background: #fff; }
+  .pgi-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; background: #fff; }
   .pgi-scroll img { display: block; max-width: none; background: #fff; }
   .pgi-scroll .pg-sep { position: sticky; left: 0; }
   #btn-page.on { background: #0f766e; border-color: #5eead4; }
@@ -527,11 +562,23 @@
   <!-- Top: 5-Slot Multi Reel -->
   <section id="slot-area">
     <div class="slot-grid" id="slot-grid"></div>
+    <div id="pg-inline">
+      <div class="pgi-bar">
+        <button class="pg-tab on" data-pgi="q">問題</button>
+        <button class="pg-tab" data-pgi="a">解説</button>
+        <span class="sp"></span>
+        <button class="pg-tab" id="pgi-zo">－</button>
+        <button class="pg-tab" id="pgi-zi">＋</button>
+        <button class="pg-tab" id="pgi-big" title="全画面で見る">⛶</button>
+        <button class="pg-tab" id="pgi-close" title="スロットに戻す">🎰</button>
+      </div>
+      <div class="pgi-scroll" id="pgi-scroll"></div>
+    </div>
   </section>
 
   <!-- Middle: Cat Stage -->
   <section id="cat-strip">
-    <div id="cat-bg"></div>
+    <div id="cat-bg"></div><div id="cat-tod"></div>
     <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-pace" id="cat-pace"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
     <div class="event-ticker" id="event-ticker">🐣 新しい猫が生まれた！</div>
     <div class="cs-ground"><div class="age-bar" id="age-bar"></div></div>
@@ -545,18 +592,6 @@
       <span class="fsrs-pill" id="ui-fsrs-stat">S:- D:- R:-%</span>
     </div>
     <div class="card-box" id="card-box">
-      <div id="pg-inline">
-        <div class="pgi-bar">
-          <button class="pg-tab on" data-pgi="q">問題</button>
-          <button class="pg-tab" data-pgi="a">解説</button>
-          <span class="sp"></span>
-          <button class="pg-tab" id="pgi-zo">－</button>
-          <button class="pg-tab" id="pgi-zi">＋</button>
-          <button class="pg-tab" id="pgi-big" title="全画面で見る">⛶</button>
-          <button class="pg-tab" id="pgi-close" title="閉じる">✕</button>
-        </div>
-        <div class="pgi-scroll" id="pgi-scroll"></div>
-      </div>
       <div class="card-q" id="card-q">読み込み中...</div>
       <div class="card-divider"></div>
       <div class="card-a" id="card-a"></div>
@@ -1661,6 +1696,7 @@
     document.getElementById('freeze-overlay').style.display = 'none';
     document.getElementById('cutin-overlay').style.display = 'none';
     pendingDisplay = null; isSpinning = false;
+    try { pgVis(); } catch (_) {}
   }
   function finishDisplay() {
     if (!pendingDisplay) return;
@@ -1689,6 +1725,7 @@
 
   function playPlan(plan) {
     isSpinning = true; pendingDisplay = plan;
+    try { pgVis(); } catch (_) {}
     const { results, crackIdx, isFreeze, isCutin, enterRush } = plan;
     const T = (fn, ms) => displayTimers.push(setTimeout(fn, ms));
     const appEl = document.getElementById('app');
@@ -1884,7 +1921,7 @@
   function renderCatPanel() {
     const life = state.life, age = shown.age, st = [...STAGES].reverse().find(s => age >= s[0]);
     const home = life.origin !== 'stray' || (life.home && age >= (life.adoptedAge || 0));
-    if (walker.home !== home) { walker.home = home; walker.frame = -1; }
+    if (walker.home !== home) { walker.home = home; walker.key = ''; }
     document.getElementById('cat-stage').textContent = `${life.puchi ? '👑ぷち・' : ''}${age}歳・${st[2]}・${home ? '🏠家猫' : '🌙野良'}`;
     const total = shown.stats.reduce((a, b) => a + b, 0);
     document.getElementById('cat-title').textContent = catTitle(estimateRank(total - (shown.yearGain || 0), age));
@@ -1893,7 +1930,11 @@
       const e = i + 1 <= age && evs.find(x => x.a === i + 1);
       return `<i class="seg${e ? ' seg-' + e.k : ''}"></i>`;
     }).join('');
-    document.getElementById('cat-bg').className = `${home ? 'house' : 'stray'} t${age <= 3 ? 0 : age <= 6 ? 1 : age <= 9 ? 2 : 3}${life.puchi ? ' puchi' : ''}`;
+    const SC = home ? ['living', 'washitsu', 'engawa', 'bedroom', 'kotatsu'] : ['alley', 'park', 'shop', 'shrine', 'harbor'];
+    const sci = (life.num * 7 + Math.floor(age / 3) * 3 + (Number(life.coat) || 0)) % SC.length;   // 3歳ごとに場所が変わる
+    document.getElementById('cat-bg').className = `sc-${SC[sci]}${life.puchi ? ' puchi' : ''}`;
+    const hr = new Date().getHours();
+    document.getElementById('cat-tod').className = (hr >= 5 && hr < 9 ? 'morning' : hr >= 9 && hr < 16 ? '' : hr >= 16 && hr < 19 ? 'evening' : 'night') + (home ? ' in' : '');
     document.getElementById('cat-strip').classList.toggle('rush', shown.rush);
     if (age === 0) {
       const tk = document.getElementById('event-ticker');
@@ -1949,34 +1990,104 @@
   };
   const walker = { x: 40, dir: 1, frame: -1, home: true };
   let walkLast = 0, walkAcc = 0;
-  function drawCat(frame) {
-    const life = state.life, g = document.getElementById('cat-sprite').getContext('2d');
+  // v2.5 しっぽふりふり・まばたき・香箱すわり
+  const TAIL_WAG = [null,
+    ['kk....', 'kok...', '.kok..', '.kok..', '..kok.'],
+    ['...kk.', '..kok.', '.kok..', '.kok..', '..kok.']];
+  const LOAF = ['.....kkkkkkkkkkkkkk.....', '........................'];
+  function catRows(legs, tail, blink) {
+    let top = SPRITE_TOP.slice();
+    if (tail) top = top.map((r, y) => (y >= 3 && y <= 7) ? TAIL_WAG[tail][y - 3] + r.slice(6) : r);
+    if (blink) { top[4] = top[4].replace(/e/g, 'o'); top[5] = top[5].replace(/[eh]/g, 'k'); }
+    return [...top, ...(legs === 'loaf' ? LOAF : SPRITE_LEGS[legs])];
+  }
+  function drawCat(legs = 0, tail = 0, blink = false) {
+    const life = state.life;
+    const key = `${legs}|${tail}|${blink}|${walker.home}|${life.num}|${life.coat}|${life.puchi}`;
+    if (key === walker.key) return; walker.key = key;
+    const g = document.getElementById('cat-sprite').getContext('2d');
     const coat = life.coat === 'puchi' ? PUCHI_COAT : COATS[(life.coat ?? (life.num - 1)) % COATS.length];
     const collar = life.puchi || walker.home;
     const pal = { k: '#2a1f1a', o: coat.o, w: '#fffaf2', e: coat.e || '#1b1b1b', h: '#fff', p: '#ff8fb1', s: coat.s, t: coat.t,
       c: collar ? (coat.collar || '#e63946') : coat.o, b: collar ? '#f6c945' : coat.o };
     const pf = PATCH[coat.pat];
     g.clearRect(0, 0, 24, 14);
-    [...SPRITE_TOP, ...SPRITE_LEGS[frame]].forEach((row, y) => [...row].forEach((ch, x) => {
+    catRows(legs, tail, blink).forEach((row, y) => [...row].forEach((ch, x) => {
       const c = ch === 'o' && pf ? (pf(x, y) || 'o') : ch;
       if (pal[c]) { g.fillStyle = pal[c]; g.fillRect(x, y, 1, 1); }
     }));
   }
+  const rr = (a, b) => a + Math.random() * (b - a);
+  Object.assign(walker, { act: 'walk', t: 3, dur: 3, nextBlink: 2, blinkT: 0, zT: 0, flipBack: false });
+  function startAct(act, age) {
+    const D = { walk: rr(3, 7) * (age >= 10 ? 0.7 : 1), sit: rr(2.5, 4.5), hop: 0.55, pounce: 1.15, stretch: 1.3, look: 1.3, sleep: 999 };
+    walker.act = act; walker.t = walker.dur = D[act];
+    if (act === 'look') { walker.dir *= -1; walker.flipBack = true; }
+  }
+  function pickAct(age) {
+    const r = Math.random();
+    if (age <= 3) return r < 0.4 ? 'hop' : r < 0.62 ? 'pounce' : r < 0.82 ? 'sit' : 'look';          // 子猫：ぴょんぴょん
+    if (age >= 10) return r < 0.55 ? 'sit' : r < 0.78 ? 'stretch' : r < 0.92 ? 'look' : 'hop';      // おとな猫：のんびり
+    return r < 0.3 ? 'sit' : r < 0.5 ? 'hop' : r < 0.68 ? 'stretch' : r < 0.84 ? 'look' : 'pounce';
+  }
+  function catPop(txt) {
+    const strip = document.getElementById('cat-strip'), b = document.createElement('span');
+    b.className = 'cat-pop'; b.textContent = txt; b.style.left = (walker.x + 10 * walkScale()) + 'px';
+    strip.appendChild(b); setTimeout(() => b.remove(), 1000);
+  }
+  const walkScale = () => 0.55 + Math.min(12, shown.age) * 0.06;     // 0歳 0.55倍 → 12歳 1.27倍
   function walkLoop(t) {
     const dt = Math.min(0.05, (t - walkLast) / 1000 || 0); walkLast = t;
-    const W = document.getElementById('cat-strip').clientWidth;
+    const W = document.getElementById('cat-strip').clientWidth, age = shown.age, s = walkScale();
     const resting = !currentCard;                       // 今日の分が終わったらお昼寝
-    const speed = resting ? 0 : (shown.rush ? 70 : 24) * (pendingDisplay ? 1.7 : 1);
-    walker.x += walker.dir * speed * dt;
-    if (walker.x > W - 62) { walker.x = W - 62; walker.dir = -1; }
-    if (walker.x < 6) { walker.x = 6; walker.dir = 1; }
-    if (!resting) walkAcc += dt * (shown.rush ? 14 : 7); // ちこちこ
-    const f = Math.floor(walkAcc) % 2;
-    if (f !== walker.frame) { walker.frame = f; drawCat(f); }
-    const s = 0.85 + shown.age * 0.025;
-    document.getElementById('cat-walker').style.transform = `translateX(${walker.x}px) scale(${walker.dir * s}, ${s})`;
+    if (resting && walker.act !== 'sleep') startAct('sleep', age);
+    if (!resting && walker.act === 'sleep') startAct('walk', age);
+    walker.t -= dt;
+    if (walker.t <= 0) {
+      if (walker.flipBack) { walker.dir *= -1; walker.flipBack = false; }
+      startAct(walker.act === 'walk' ? pickAct(age) : 'walk', age);
+    }
+    const k = 1 - walker.t / walker.dur, px = 58 / 24 * s;
+    const base = shown.rush ? 70 : age <= 3 ? 30 : age >= 10 ? 15 : 22;
+    let speed = 0, legs = Math.floor(walkAcc) % 2, tail = 0, blink = false, y = 0, sx = 1, sy = 1;
+    switch (walker.act) {
+      case 'walk':
+        speed = base; walkAcc += dt * (shown.rush ? 14 : age <= 3 ? 9 : 7);
+        y = -Math.abs(Math.sin(walkAcc * Math.PI)) * px * 0.6;                       // とことこ上下
+        tail = Math.floor(walkAcc / 2) % 2 ? 0 : 2; break;
+      case 'sit':
+        legs = 'loaf'; y = 2 * px; tail = Math.floor(walker.t / (age <= 3 ? 0.25 : 0.45)) % 2 + 1;
+        if (Math.random() < dt * 0.15) catPop('♡'); break;
+      case 'hop':
+        speed = base * 1.4; legs = 1; y = -Math.sin(Math.PI * k) * px * (age <= 3 ? 7 : 5); tail = 1;
+        if (k > 0.9) { sx = 1.12; sy = 0.88; } break;
+      case 'pounce':
+        if (k < 0.45) { legs = 0; sy = 0.82; sx = 1.12; y = px * 0.8; tail = Math.floor(walker.t / 0.08) % 2 + 1; }   // おしりふりふり
+        else { const q = (k - 0.45) / 0.55; speed = base * 3.2; legs = 1; y = -Math.sin(Math.PI * q) * px * 8; tail = 1; } break;
+      case 'stretch':
+        legs = 0; blink = true; sx = 1 + 0.2 * Math.sin(Math.PI * k); sy = 1 - 0.16 * Math.sin(Math.PI * k); break;
+      case 'look':
+        legs = 0; tail = Math.floor(walker.t / 0.3) % 2 + 1; break;
+      case 'sleep':
+        legs = 'loaf'; y = 2 * px; blink = true; sy = 1 + 0.03 * Math.sin(t / 600);   // すやすや
+        walker.zT -= dt; if (walker.zT <= 0) { walker.zT = 1.6; catPop('💤'); } break;
+    }
+    walker.x += walker.dir * speed * (pendingDisplay ? 1.6 : 1) * dt;
+    const maxX = W - 58 * s - 4;
+    if (walker.x > maxX) { walker.x = maxX; walker.dir = -1; }
+    if (walker.x < 4) { walker.x = 4; walker.dir = 1; }
+    walker.nextBlink -= dt;                              // ときどきまばたき
+    if (walker.nextBlink <= 0) { walker.blinkT = 0.14; walker.nextBlink = rr(2, 5); }
+    if (walker.blinkT > 0) { walker.blinkT -= dt; blink = true; }
+    drawCat(legs, tail, blink);
+    document.getElementById('cat-walker').style.transform = `translate(${walker.x}px, ${y}px) scale(${walker.dir * s * sx}, ${s * sy})`;
     requestAnimationFrame(walkLoop);
   }
+  document.getElementById('cat-walker').onclick = () => {      // なでると喜ぶ
+    startAct('hop', shown.age); catPop(['♡', '💕', '😻'][Math.floor(Math.random() * 3)]);
+    beep(880, 0.08, 'triangle', 0.06); beep(1175, 0.1, 'triangle', 0.05, 0.07);
+  };
+  setInterval(() => { try { renderCatPanel(); } catch (_) {} }, 300000);   // 時間帯（朝・昼・夕方・夜）を更新
   function puchiFanfare() {
     const app = document.getElementById('app');
     const o = document.createElement('div'); o.className = 'puchi-cutin';
@@ -2097,8 +2208,8 @@
     if (!currentCard || isRevealed) return;
     isRevealed = true;
     document.getElementById('card-box').classList.add('revealed');
-    if (pgInline && cardPages(currentCard)) { pgiWhich = null; renderInline(); document.getElementById('card-box').scrollTop = 0; }
-    else if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+    if (pgInline) { pgiWhich = null; renderInline(); }
+    if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
     document.getElementById('btn-show').style.display = 'none';
     document.getElementById('rate-btns').style.display = 'grid';
     [1, 2, 3, 4].forEach(r => {
@@ -3110,15 +3221,15 @@
 
   // =================== v2.4 カードの上に紙面を開く ===================
   let pgInline = false; try { pgInline = localStorage.getItem('cat_anki_pginline') === '1'; } catch (_) {}
-  let pgiWhich = null, pgiZoom = 1, pgiUrls = [], pgiToken = 0;
+  let pgiWhich = null, pgiZoom = 1, pgiUrls = [], pgiToken = 0, pgiHas = false;
   async function renderInline() {
     const wrap = document.getElementById('pg-inline'), box = document.getElementById('pgi-scroll');
     const info = pgInline ? cardPages(currentCard) : null;
     paintPageBtn();
     const tok = ++pgiToken;
-    if (!info) { wrap.classList.remove('open'); pgiUrls.forEach(u => URL.revokeObjectURL(u)); pgiUrls = []; box.innerHTML = ''; return; }
+    if (!info) { pgiHas = false; pgVis(); pgiUrls.forEach(u => URL.revokeObjectURL(u)); pgiUrls = []; box.innerHTML = ''; return; }
     const which = pgiWhich || (isRevealed && info.a.length ? 'a' : info.q.length ? 'q' : 'a');
-    wrap.classList.add('open');
+    pgiHas = true; pgVis();
     wrap.querySelectorAll('[data-pgi]').forEach(t => { t.classList.toggle('on', t.dataset.pgi === which); t.disabled = !(t.dataset.pgi === 'q' ? info.q : info.a).length; });
     const list = which === 'q' ? info.q : info.a;
     const frag = document.createDocumentFragment(), urls = [];
@@ -3132,10 +3243,11 @@
       frag.appendChild(im);
     }
     pgiUrls.forEach(u => URL.revokeObjectURL(u)); pgiUrls = urls;
-    box.innerHTML = ''; box.appendChild(frag); box.scrollLeft = 0;
+    box.innerHTML = ''; box.appendChild(frag); box.scrollLeft = 0; box.scrollTop = 0;
   }
-  document.getElementById('pg-inline').addEventListener('click', e => e.stopPropagation());
-  document.querySelectorAll('[data-pgi]').forEach(t => t.onclick = () => { pgiWhich = t.dataset.pgi; renderInline(); });
+  // スロットが回っている間はスロットを見せ、止まったら紙面に戻す
+  function pgVis() { document.getElementById('pg-inline').classList.toggle('open', pgiHas && !pendingDisplay); }
+    document.querySelectorAll('[data-pgi]').forEach(t => t.onclick = () => { pgiWhich = t.dataset.pgi; renderInline(); });
   const pgiSetZoom = z => { pgiZoom = Math.max(1, Math.min(3, z)); document.querySelectorAll('#pgi-scroll img').forEach(im => { im.style.width = (100 * pgiZoom) + '%'; }); };
   document.getElementById('pgi-zi').onclick = () => pgiSetZoom(pgiZoom + 0.5);
   document.getElementById('pgi-zo').onclick = () => pgiSetZoom(pgiZoom - 0.5);
@@ -3252,7 +3364,7 @@
     const pb = document.createElement('button');
     pb.className = 'icon-btn'; pb.id = 'btn-page'; pb.textContent = '📄'; pb.title = '紙面を見る';
     pb.style.cssText = 'width:30px;height:22px;font-size:12px;margin-left:4px;';
-    pb.onclick = () => { pgInline = !pgInline; try { localStorage.setItem('cat_anki_pginline', pgInline ? '1' : ''); } catch (_) {} pgiWhich = null; renderInline(); if (pgInline) document.getElementById('card-box').scrollTop = 0; };
+    pb.onclick = () => { pgInline = !pgInline; try { localStorage.setItem('cat_anki_pginline', pgInline ? '1' : ''); } catch (_) {} pgiWhich = null; renderInline(); };
     eb.after(pb);
   })();
   loadPageIndex();
