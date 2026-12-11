@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.7</title>
+<title>猫人生スロット ANKI v2.8</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -548,6 +548,32 @@
   #mk-bar.open { display: flex; }
   #mk-bar button { border: 1px solid #374151; border-radius: 8px; height: 34px; min-width: 38px; font-size: 13px; font-weight: 800; cursor: pointer; color: #111; }
   #mk-bar .mk-del, #mk-bar .mk-x { background: #1f2937; color: #e5e7eb; padding: 0 10px; }
+  /* --- v2.8 能力値ランク・ボス戦 --- */
+  .rk { display: inline-block; min-width: 15px; text-align: center; font-size: 10px; font-weight: 900; margin-left: 3px; padding: 0 3px; border-radius: 4px; line-height: 15px; color: #fff; vertical-align: 1px; }
+  .rk-S { background: var(--c-rainbow); text-shadow: 0 0 3px #000; box-shadow: 0 0 6px rgba(255,0,110,.8); }
+  .rk-A { background: #e11d48; } .rk-B { background: #ea580c; } .rk-C { background: #ca8a04; }
+  .rk-D { background: #16a34a; } .rk-E { background: #2563eb; } .rk-F { background: #4b5563; } .rk-G { background: #1f2937; color: #9ca3af; }
+  .res-catrank { margin: 2px auto 8px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 800; color: #e5e7eb; }
+  .res-catrank .rk { font-size: 34px; line-height: 44px; min-width: 50px; border-radius: 10px; padding: 0 8px; }
+  .res-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; font-size: 11px; color: #cbd5e1; margin-bottom: 12px; }
+  .res-stats b { display: block; font-size: 15px; color: #fff; }
+  .boss-ov { position: absolute; inset: 0; z-index: 58; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
+    background: radial-gradient(circle at 50% 35%, rgba(127,29,29,.9), rgba(5,5,12,.96) 70%); animation: pcFade 0.3s ease-out; cursor: pointer; }
+  .boss-vs { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .boss-vs .fx { font-size: 46px; filter: drop-shadow(0 0 10px rgba(255,255,255,.4)); }
+  .boss-vs .vs { font-size: 30px; font-weight: 900; color: #fde047; text-shadow: 0 0 12px #ef4444; animation: pulse .4s infinite alternate; }
+  .boss-name { font-size: 24px; font-weight: 900; letter-spacing: .08em; color: #fff; text-shadow: 0 0 10px #ef4444, 0 0 22px #f59e0b; margin-bottom: 12px; }
+  .boss-row { display: grid; grid-template-columns: 52px 44px 22px 44px 28px; align-items: center; gap: 4px; font-size: 14px; color: #e5e7eb; padding: 3px 10px; border-radius: 8px; opacity: 0; animation: bossRow .35s ease-out forwards; }
+  .boss-row .me, .boss-row .bs { font-weight: 900; font-size: 17px; text-align: right; }
+  .boss-row .bs { text-align: left; color: #fca5a5; }
+  .boss-row.w { background: rgba(34,197,94,.18); } .boss-row.l { background: rgba(239,68,68,.15); }
+  @keyframes bossRow { from { opacity: 0; transform: translateX(-30px) scale(1.3); } to { opacity: 1; transform: none; } }
+  .boss-res { margin-top: 14px; font-size: 32px; font-weight: 900; opacity: 0; animation: rushIn 2.6s ease-out forwards; }
+  .boss-res.win { background: linear-gradient(180deg, #fff7ae, #ffb703 50%, #ff3b3b); -webkit-background-clip: text; color: transparent; -webkit-text-stroke: 1px #fff; animation: bossWin .5s ease-out forwards; }
+  .boss-res.lose { color: #93c5fd; animation: bossWin .5s ease-out forwards; }
+  @keyframes bossWin { 0% { opacity: 0; transform: scale(2.4) rotate(-8deg); } 60% { opacity: 1; transform: scale(.95) rotate(-3deg); } 100% { opacity: 1; transform: scale(1) rotate(-3deg); } }
+  .boss-sub { margin-top: 6px; font-size: 13px; color: #fde68a; font-weight: 800; opacity: 0; animation: bossRow .4s ease-out forwards; }
+  .boss-tap { margin-top: 12px; font-size: 11px; color: #9ca3af; }
 </style>
 </head>
 <body>
@@ -640,7 +666,7 @@
   <div class="modal">
     <div class="modal-h"><span>📊 確率と設定仕様</span><button class="close-btn" data-close>閉じる</button></div>
     <div class="modal-b">
-      <p style="color:var(--muted);font-size:12px;">同い年の猫41,000匹の1匹として育ちます。答えるたびにスロットが回り、決まった枚数（成長ペース）ごとに1歳。12歳で一生が終わります。順位は同じペースで育てた41,000匹と比べます。上位0.30%（123位以内）で伝説の招き猫（黒虹枠）。</p>
+      <p style="color:var(--muted);font-size:12px;">同い年の猫41,000匹の1匹として育ちます。答えるたびにスロットが回り、決まった枚数（成長ペース・既定は1枚）ごとに1歳。12歳で一生が終わります。順位は同じペースで育てた41,000匹と比べます。上位0.30%（123位以内）で伝説の招き猫（黒虹枠）。</p>
       <table>
         <thead><tr><th>色</th><th>伸び</th><th>基本確率</th></tr></thead>
         <tbody>
@@ -651,7 +677,9 @@
           <tr><td class="t-rainbow">■ 虹</td><td>+15〜20</td><td>0.3%</td></tr>
         </tbody>
       </table>
-      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%<br>🚀 宇宙飛行士猫：12歳の締めに平均0.3%（順位が高いほど選ばれやすい。1位で約0.9%）</p>
+      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%<br>🚀 宇宙飛行士猫：12歳の締めに平均0.3%（順位が高いほど選ばれやすい。1位で約0.9%）<br>
+        ⚔️ 3歳で「ボス猫・ぷち」、7歳で「ボス猫・ぷちⅡ」と対決：5つの能力を1つずつ比べて3勝以上で勝ち。勝つと全能力+4（Ⅱは+8）＆RUSH突入、負けても全能力+1。勝率の目安は約4割・約3割<br>
+        🏅 ランク（能力値・猫ランク）：同じペースで育った41,000匹の同い年と比べて　S＝上位1%／A＝5%／B＝15%／C＝35%／D＝60%／E＝80%／F＝95%／G＝それ以下</p>
       <p style="font-weight:700;margin-top:8px;">隠し素質（設定1〜6）の振り分け</p>
       <table>
         <tbody>
@@ -768,7 +796,7 @@
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
         <label>🐱 猫の成長ペース</label>
-        <select id="set-pace-mode"><option value="auto">自動：1日の学習量で猫を育てる</option><option value="fixed">固定：決まった枚数で1歳</option></select>
+        <select id="set-pace-mode"><option value="fixed">固定：決まった枚数で1歳（既定は1枚）</option><option value="auto">自動：1日の学習量で猫を育てる</option></select>
         <div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;">
           <span>1日に</span><input type="number" id="set-pace-cats" class="mini" min="1" max="20"><span>匹</span>
           <span style="margin-left:10px;">固定：</span><input type="number" id="set-pace-fixed" class="mini" min="1" max="50"><span>枚で1歳</span>
@@ -842,6 +870,8 @@
         <button class="btn-sub" data-demo="set6">設定6で即転生</button>
         <button class="btn-sub" data-demo="puchi">👑 ぷち降臨</button>
         <button class="btn-sub" data-demo="astro">🚀 宇宙飛行士猫（演出だけ）</button>
+        <button class="btn-sub" data-demo="boss3">⚔️ ボス猫・ぷち戦（演出だけ）</button>
+        <button class="btn-sub" data-demo="boss7">⚔️ ボス猫・ぷちⅡ戦（演出だけ）</button>
       </div>
     </div>
   </div>
@@ -1038,7 +1068,8 @@
         lSteps: [1, 10],
         rSteps: [10],
         maxInterval: 36500,
-        pace: { mode: 'auto', cats: 3, fixed: 3 },
+        pace: { mode: 'fixed', cats: 3, fixed: 1 },
+        pace1: true,
         newOrder: 'rateLow',
         rateFilter: { on: false, min: 0, max: 100 },
         tagFilter: { on: false, sel: [] }
@@ -1115,6 +1146,10 @@
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
       if (m.stats.lastDay !== todayStr()) { m.stats.newToday = 0; m.stats.doneToday = 0; m.stats.planToday = 0; m.stats.lastDay = todayStr(); }
       if (!m.life.perAge) m.life.perAge = 1;
+      if (!m.settings.pace1) {       // v2.8 既定を「カード1枚で1歳」に変更（今の猫もこのペースにする）
+        m.settings.pace = { ...m.settings.pace, mode: 'fixed', fixed: 1 }; m.settings.pace1 = true; m.meta.settingsAt = Date.now();
+        if (!m.life.done && (m.life.perAge || 1) !== 1) { m.life.perAge = 1; m.life.spins = 0; m.life.yearGain = 0; m.life.yearBest = null; }
+      }
       if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
@@ -1443,7 +1478,7 @@
   }
   function computePerAge() {
     try {
-      const p = state.settings.pace || { mode: 'auto', cats: 3, fixed: 3 };
+      const p = state.settings.pace || { mode: 'fixed', cats: 3, fixed: 1 };
       if (p.mode === 'fixed') return Math.max(1, Math.min(50, Math.round(p.fixed) || 1));
       const plan = state.stats.planToday || estimatePlan();
       return Math.max(1, Math.min(50, Math.round(plan / (12 * Math.max(1, p.cats || 3)))));
@@ -1507,7 +1542,7 @@
       el.innerHTML = `
         <div class="reel-head">
           <span>${st.name} ${tagHtml}</span>
-          <span class="reel-stat-val" id="stat-val-${i}">${shown.stats[i]}</span>
+          <span class="reel-stat-val" id="stat-val-${i}">${shown.stats[i]}${rkHtml(statLetter(i, shown.stats[i], shown.age))}</span>
         </div>
         <div class="reel-window" id="reel-win-${i}">
           <div class="reel-strip" id="reel-strip-${i}">
@@ -1525,13 +1560,39 @@
   function mulberry32(a) {
     return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
+  // =================== v2.8 ボス戦・能力値ランク ===================
+  const BOSS = {
+    3: { name: 'ボス猫・ぷち', m: 0.92, win: 4, icon: '😼' },
+    7: { name: 'ボス猫・ぷちⅡ', m: 1.16, win: 8, icon: '👑😾' }
+  };
+  const EXP = STATS_DEF.map((_, i) => {        // 1回転あたりの各枠の平均の伸び（設定3・RUSH中22%で計算）
+    const mean = rush => {
+      const sm = i === 0 ? 1.25 : (i === 4 ? 0.8 : 1.0);
+      const w = TIERS.map(t => t.key === 'white' ? t.base / (rush ? 1.8 : 1) : t.key === 'blue' ? t.base : t.base * (rush ? 2.2 : 1) * sm);
+      return TIERS.reduce((a, t, k) => a + w[k] * (t.min + t.max) / 2, 0) / w.reduce((a, b) => a + b, 0);
+    };
+    return 0.78 * mean(false) + 0.22 * mean(true);
+  });
+  // ボスの能力は「同じペースの平均的な猫」±25%。5つの能力を1つずつ比べ、3勝以上で勝ち
+  function bossFight(stats, age, per, R) {
+    const B = BOSS[age];
+    const boss = EXP.map(e => Math.max(1, Math.round(e * per * age * B.m * (0.75 + 0.5 * R()))));
+    const rounds = stats.map((v, i) => v > boss[i]);
+    const wins = rounds.filter(Boolean).length, win = wins >= 3;
+    return { age, name: B.name, icon: B.icon, boss, mine: [...stats], rounds, wins, win, bonus: win ? B.win : 1 };
+  }
+  const RANK_PCT = [1, 5, 15, 35, 60, 80, 95], RANK_LET = 'SABCDEFG';
+  function letterByCut(v, cut) { for (let k = 0; k < cut.length; k++) if (v >= cut[k]) return RANK_LET[k]; return 'G'; }
+  function letterByRank(rankNum) { const p = rankNum / 41000 * 100; for (let k = 0; k < RANK_PCT.length; k++) if (p <= RANK_PCT[k]) return RANK_LET[k]; return 'G'; }
   function buildRankTable(per = 1) {
-    const rng = mulberry32(20261209 + (per - 1) * 7919), N = 41000;
+    const rng = mulberry32(20261211 + (per - 1) * 7919), N = 41000;
     const tables = Array.from({ length: 13 }, () => new Int32Array(N));
+    const slots = Array.from({ length: 13 }, () => Array.from({ length: 5 }, () => new Int32Array(N)));
     for (let n = 0; n < N; n++) {
       let r = rng() * 100, acc = 0, setting = 1;
       for (let i = 0; i < 6; i++) { acc += SETTING_WEIGHTS[i]; if (r < acc) { setting = i + 1; break; } }
       let rush = false, total = 0;
+      const st = [0, 0, 0, 0, 0];
       for (let age = 1; age <= 12; age++) {
         for (let sp = 0; sp < per; sp++) {
           const freeze = rng() < 0.004;
@@ -1544,15 +1605,30 @@
             const g = res.findIndex(x => x.key === 'white');
             if (g !== -1) res[g] = rollTierForSlot(g, rng() < 0.1 ? 'rainbow' : 'red', ctx);
           }
-          for (const x of res) total += x.val;
+          res.forEach((x, i) => { st[i] += x.val; total += x.val; });
           rush = enter || stay;
         }
+        if (BOSS[age]) {
+          const bt = bossFight(st, age, per, rng);
+          for (let i = 0; i < 5; i++) st[i] += bt.bonus;
+          total += bt.bonus * 5;
+          if (bt.win) rush = true;
+        }
         tables[age][n] = total;
+        for (let i = 0; i < 5; i++) slots[age][i][n] = st[i];
       }
     }
     tables.forEach(t => t.sort());
-    return tables;
+    const cut = slots.map((a, age) => age ? a.map(t => { t.sort(); return RANK_PCT.map(p => t[N - Math.ceil(N * p / 100)]); }) : null);
+    return { tot: tables, cut };
   }
+  function statLetter(i, v, age) {
+    if (!age) return '';
+    const per = state.life.perAge || 1;
+    if (!RANK_CACHE[per]) { scheduleRank(); return ''; }
+    return letterByCut(v, RANK_CACHE[per].cut[Math.min(12, age)][i]);
+  }
+  const rkHtml = L => L ? `<span class="rk rk-${L}">${L}</span>` : '';
   function rankTableFor(per) {
     if (!RANK_CACHE[per]) RANK_CACHE[per] = buildRankTable(per);
     return RANK_CACHE[per];
@@ -1561,7 +1637,7 @@
     if (!age) return '---';
     const per = state.life.perAge || 1;
     if (!RANK_CACHE[per]) { if (!force) { scheduleRank(); return '…'; } }
-    const t = rankTableFor(per)[Math.min(12, age)];
+    const t = rankTableFor(per).tot[Math.min(12, age)];
     let lo = 0, hi = t.length;
     while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] <= total) lo = m + 1; else hi = m; }
     return Math.min(41000, t.length - lo + 1).toLocaleString();
@@ -1592,7 +1668,7 @@
     renderCatPanel();
     shown.stats.forEach((v, i) => {
       const el = document.getElementById(`stat-val-${i}`);
-      if (el) el.textContent = v;
+      if (el) el.innerHTML = v + rkHtml(statLetter(i, v, shown.age));
     });
   }
 
@@ -1648,7 +1724,7 @@
         results[gIdx] = rollTierForSlot(gIdx, Math.random() < 0.1 ? 'rainbow' : 'red');
       }
     }
-    return { results, crackIdx, isFreeze, isCutin, enterRush, willRush, demo: !!force, adoptRoll: Math.random() };
+    return { results, crackIdx, isFreeze, isCutin, enterRush, willRush, demo: !!force, adoptRoll: Math.random(), bRolls: Array.from({ length: 5 }, () => Math.random()) };
   }
 
   function completeLife() {
@@ -1656,6 +1732,7 @@
     if (life.done) return;
     const total = life.stats.reduce((a, b) => a + b, 0);
     const rankNum = parseInt(estimateRank(total, 12, true).replace(/,/g, ''), 10) || 20000;
+    rankTableFor(life.perAge || 1);
     const pct = (rankNum / 41000) * 100;
     let title = '路地裏の野良猫', frame = '';
     if (rankNum <= 123) { title = '伝説の招き猫（上位0.30%）'; frame = 'frame-blackrainbow'; }
@@ -1671,9 +1748,11 @@
       (life.events = life.events || []).push({ a: 12, t: '🚀 宇宙飛行士猫に選ばれ、宇宙へ旅立った！', k: 'rainbow', v: 999 });
     }
     life.done = true;
-    life.result = { title, frame, total, rank: rankNum, astro };
+    const letter = letterByRank(rankNum);
+    const sl = life.stats.map((v, i) => statLetter(i, v, 12));
+    life.result = { title, frame, total, rank: rankNum, astro, letter, sl };
     state.zukan.unshift({
-      num: life.num, title, total, rank: rankNum, setting: life.setting, frame,
+      num: life.num, title, total, rank: rankNum, setting: life.setting, frame, letter,
       date: new Date().toLocaleDateString('ja-JP')
     });
     if (state.zukan.length > 50) state.zukan.pop();
@@ -1707,6 +1786,16 @@
       }
     }
     life.rush = plan.willRush;
+    plan.battle = null;
+    if (BOSS[life.age]) {                                   // v2.8 3歳・7歳のボス戦
+      const rl = plan.bRolls || []; let k = 0;
+      const bt = bossFight(life.stats, life.age, per, () => { const v = rl[k++]; return v != null ? v : Math.random(); });
+      life.stats = life.stats.map(v => v + bt.bonus);
+      if (bt.win) life.rush = true;
+      const bev = { a: life.age, t: bt.win ? `⚔️ ${bt.name}に勝った！ 全能力+${bt.bonus}・RUSH突入` : `⚔️ ${bt.name}に負けた… くやしくて全能力+1`, k: bt.win ? (life.age === 7 ? 'rainbow' : 'gold') : 'blue', v: bt.win ? 40 + life.age : 0, boss: 1 };
+      (life.events = life.events || []).push(bev);
+      bt.ev = bev; plan.battle = bt;
+    }
     if (life.age >= 12) completeLife();
   }
 
@@ -1727,6 +1816,7 @@
     const after = shown.stats.reduce((a, b) => a + b, 0);
     if (after > before) popGain(before, after);
     catEvent(plan.event || makeEvent(plan, shown.age));
+    if (plan.battle && !plan.demo) showBattle(plan.battle);
     if (state.life.done) {
       const L = state.life;
       if (L.result && L.result.astro && !L.astroShown) { L.astroShown = true; saveState(true); astroFanfare(); setTimeout(showResultModal, 4600); }
@@ -2122,6 +2212,35 @@
     beep(880, 0.08, 'triangle', 0.06); beep(1175, 0.1, 'triangle', 0.05, 0.07);
   };
   setInterval(() => { try { renderCatPanel(); } catch (_) {} }, 300000);   // 時間帯（朝・昼・夕方・夜）を更新
+  function showBattle(bt, after) {
+    const app = document.getElementById('app');
+    document.querySelectorAll('.boss-ov').forEach(x => x.remove());
+    const o = document.createElement('div'); o.className = 'boss-ov';
+    const D = 700, step = 420;
+    o.innerHTML = `<div class="boss-vs"><span class="fx">🐱</span><span class="vs">VS</span><span class="fx">${bt.icon}</span></div>
+      <div class="boss-name">⚔️ ${esc(bt.name)} ⚔️</div>
+      ${STATS_DEF.map((s, i) => `<div class="boss-row ${bt.rounds[i] ? 'w' : 'l'}" style="animation-delay:${(D + i * step) / 1000}s">
+        <span>${s.name}</span><span class="me">${bt.mine[i]}</span><span style="text-align:center;color:#9ca3af">vs</span><span class="bs">${bt.boss[i]}</span><span>${bt.rounds[i] ? '⭕' : '❌'}</span></div>`).join('')}
+      <div class="boss-res ${bt.win ? 'win' : 'lose'}" style="animation-delay:${(D + 5 * step + 300) / 1000}s">${bt.win ? `${bt.wins}勝で 勝利！！` : `${bt.wins}勝… 敗北`}</div>
+      <div class="boss-sub" style="animation-delay:${(D + 5 * step + 700) / 1000}s">${bt.win ? `全能力 +${bt.bonus}　🔥RUSH突入` : '全能力 +1（次は勝つ！）'}</div>
+      <div class="boss-tap">タップで閉じる</div>`;
+    app.appendChild(o);
+    beep(110, 0.5, 'sawtooth', 0.12); beep(165, 0.5, 'sawtooth', 0.08, 0.15);
+    bt.rounds.forEach((w, i) => setTimeout(() => beep(w ? 660 : 200, 0.12, w ? 'square' : 'sawtooth', 0.08), D + i * step));
+    setTimeout(() => {
+      if (!o.isConnected) return;
+      if (bt.win) { flashColor(bt.age === 7 ? 'rainbow' : 'gold'); burst(o, 'gold'); if (bt.age === 7) burst(o, 'rainbow'); [523, 659, 784, 1046, 1318].forEach((f, i) => beep(f, 0.28, 'square', 0.1, i * 0.08)); }
+      else beep(180, 0.5, 'triangle', 0.09);
+    }, D + 5 * step + 300);
+    let closed = false;
+    const close = () => {
+      if (closed) return; closed = true; o.remove();
+      if (bt.ev) { const tk = document.getElementById('event-ticker'); tk.className = `event-ticker ev-${bt.ev.k} ev-in`; tk.textContent = `${bt.ev.a}歳 ${bt.ev.t}`; }
+      if (after) after();
+    };
+    o.onclick = close;
+    setTimeout(close, D + 5 * step + 3800);
+  }
   function astroFanfare() {
     const app = document.getElementById('app');
     const o = document.createElement('div'); o.className = 'astro-cutin';
@@ -2152,10 +2271,11 @@
       <div class="res-card ${r.frame}">
         <div style="font-size:12px;color:#9ca3af;">第${life.num}回目の猫生 完了</div>
         <div class="res-title">${r.title}</div>
+        <div class="res-catrank">猫ランク ${rkHtml(r.letter || letterByRank(r.rank))}</div>
         <div class="res-rank">総合 ${r.total} ／ 41,000匹中 ${r.rank.toLocaleString()}位</div>
         <div class="res-setting">素質：設定 ${life.setting}</div>
-        <div style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">
-          ${STATS_DEF.map((s, i) => `${s.name}:${life.stats[i]}`).join(' / ')}
+        <div class="res-stats">
+          ${STATS_DEF.map((s, i) => `<div>${s.name}<b>${life.stats[i]}</b>${rkHtml((r.sl && r.sl[i]) || statLetter(i, life.stats[i], 12))}</div>`).join('')}
         </div>
         <div style="text-align:left;margin:0 0 12px;"><div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:2px;">🐾 猫生ハイライト</div>
           ${(life.events || []).slice().sort((x, y) => tierIdx(y.k) - tierIdx(x.k) || y.v - x.v).slice(0, 3).map(e => `<div class="hl ev-${e.k}">${e.a}歳 ${e.t}</div>`).join('') || '<div class="hl">（記録なし）</div>'}</div>
@@ -2337,7 +2457,7 @@
       ? '<p style="color:var(--muted)">まだ転生履歴がありません。12歳まで育てて1周完了しましょう！</p>'
       : state.zukan.map(z => `
           <div style="padding:8px;border-bottom:1px solid #1f2937;display:flex;justify-content:space-between;">
-            <div><strong>#${z.num} ${z.title}</strong><br><small style="color:#9ca3af">${z.date} / 設定${z.setting}</small></div>
+            <div><strong>#${z.num} ${rkHtml(z.letter || letterByRank(z.rank))} ${z.title}</strong><br><small style="color:#9ca3af">${z.date} / 設定${z.setting}</small></div>
             <div style="text-align:right;color:#fbbf24;font-weight:800;">総合 ${z.total}<br><small>${z.rank.toLocaleString()}位</small></div>
           </div>`).join('');
     openModal('modal-zukan');
@@ -2526,6 +2646,12 @@
     b.onclick = () => {
       const mode = b.dataset.demo;
       if (mode === 'astro') { document.getElementById('modal-demo').classList.remove('open'); astroFanfare(); return; }
+      if (mode === 'boss3' || mode === 'boss7') {
+        document.getElementById('modal-demo').classList.remove('open');
+        const age = mode === 'boss3' ? 3 : 7, per = state.life.perAge || 1;
+        const me = state.life.age ? state.life.stats : EXP.map(e => Math.round(e * per * age * (0.8 + 0.5 * Math.random())));
+        showBattle(bossFight(me, age, per, Math.random)); return;
+      }
       if (mode === 'set6' || mode === 'puchi') {
         if (!confirm(`現在の猫生を破棄して「${mode === 'puchi' ? 'ぷち' : '設定6'}」の猫生を始めます。よろしいですか？`)) return;
         cancelDisplay(); undoStack.length = 0;
@@ -2689,16 +2815,27 @@
   function importBook(b) {
     const id = b.book.id || ('book-' + Date.now());
     const old = state.books.find(x => x.id === id);
+    // v2.8 確認済みの問題で、文（問題文・肢・解説・まとめ）が読み込んだJSONと違うものを数える
+    const txt = q => JSON.stringify([q.stem || '', q.summary || '', (q.choices || []).map(c => [c.label, c.text || '', c.expl || ''])]);
+    const diffIds = new Set();
+    if (old) b.problems.forEach(p => { const prev = old.problems.find(x => x.id === p.id); if (prev && prev.verified && txt(prev) !== txt(p)) diffIds.add(p.id); });
+    const fixedIds = new Set(b.problems.filter(p => { const prev = old && old.problems.find(x => x.id === p.id); return prev && prev.verified && p.fixedAt && p.fixedAt > (prev.fixedAt || 0); }).map(p => p.id));
+    if (old && !confirm(`「${old.title}」はすでにあります。読み込み直しますか？（カードの学習履歴はそのまま残ります）`)) return;
+    let replaceAll = false;
+    if (diffIds.size) {
+      replaceAll = confirm(`確認済み（OK）の問題のうち ${diffIds.size}問 は、文が今の中身と違います。\n\n［OK］新しい文に差し替える（問題文・肢・解説・まとめ。正誤・正解・正答率・学習履歴・蛍光ペンはそのまま）\n［キャンセル］今の中身のまま残す${fixedIds.size ? `（誤字修正の印がある${fixedIds.size}問だけは差し替えます）` : ''}\n\n※確認画面で自分で直した文も、差し替えると上書きされます`);
+    }
     let kept = 0, fixed = 0;
     const problems = b.problems.map(p => {
       const prev = old && old.problems.find(x => x.id === p.id);
-      // v2.7 誤字を直した版（fixedAt つき）は、確認済みの問題でも文だけ入れ替える（正誤・正解・正答率はそのまま）
-      if (prev && prev.verified && p.fixedAt && p.fixedAt > (prev.fixedAt || 0)) {
+      if (prev && prev.verified && (fixedIds.has(p.id) || (replaceAll && diffIds.has(p.id)))) {
+        if (!diffIds.has(p.id)) { kept++; return prev; }
         fixed++;
-        const q = { ...prev, stem: p.stem || prev.stem, summary: p.summary != null && p.summary !== '' ? p.summary : prev.summary, fixedAt: p.fixedAt, editedAt: Date.now() };
+        const all = replaceAll || p.fixedExpl;
+        const q = { ...prev, stem: p.stem || prev.stem, summary: p.summary != null && p.summary !== '' ? p.summary : prev.summary, fixedAt: p.fixedAt || Date.now(), editedAt: Date.now() };
         q.choices = prev.choices.map(c => {
           const n = (p.choices || []).find(x => x.label === c.label);
-          return n ? { ...c, text: n.text || c.text, expl: n.expl && p.fixedExpl ? n.expl : c.expl } : c;
+          return n ? { ...c, text: n.text || c.text, expl: n.expl && all ? n.expl : c.expl } : c;
         });
         return q;
       }
@@ -2711,7 +2848,6 @@
         issues: p.issues || [], verified: false, fixedAt: p.fixedAt || 0
       };
     });
-    if (old && !confirm(`「${old.title}」はすでにあります。読み込み直しますか？（確認済みの${old.problems.filter(p => p.verified).length}問と、カードの学習履歴はそのまま残ります${fixed ? `。誤字を直した${fixed}問は、文だけ新しくします` : ''}）`)) return;
     const bk = { id, title: b.book.title || id, subject: b.book.subject || '', pdfFile: b.book.pdfFile || '', pdfPages: b.book.pdfPages || null, importedAt: Date.now(), problems };
     if (old) state.books[state.books.indexOf(old)] = bk; else state.books.push(bk);
     delete state.tomb.books[id];
@@ -2720,7 +2856,7 @@
     renderBooks();
     try { if (currentCard) paintCardText(); } catch (_) {}
     const k = bookCounts(bk);
-    toast(`📖 ${bk.title}：${k.n}問を本棚に登録しました（カードはまだ作っていません）${kept ? `／確認済み${kept}問を維持` : ''}${fixed ? `／誤字を直した${fixed}問を反映` : ''}`);
+    toast(`📖 ${bk.title}：${k.n}問を登録${kept ? `／確認済み${kept}問は今の中身のまま` : ''}${fixed ? `／確認済み${fixed}問の文を差し替え` : ''}`);
   }
 
   // --- 確認画面 ---
