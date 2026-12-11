@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.2</title>
+<title>猫人生スロット ANKI v2.3</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -472,6 +472,17 @@
   .pl-step .nm small { color: var(--muted); display: block; }
   .pl-step .ct { font-size: 12px; color: #cbd5e1; white-space: nowrap; }
   .pl-step.ok .ct { color: #86efac; }
+  /* --- v2.3 紙面画像 --- */
+  #btn-page { display: none; }
+  #modal-page { padding: 0; }
+  #modal-page .modal { max-width: 760px; width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .pg-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #26324d; flex-wrap: wrap; }
+  .pg-bar .tt { font-weight: 800; font-size: 13px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-tab { background: #1f2937; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .pg-tab.on { background: #0f766e; border-color: #5eead4; color: #fff; }
+  #pg-scroll { flex: 1; overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
+  #pg-scroll img { display: block; margin: 0 auto 6px; background: #fff; }
+  .pg-sep { background: #111827; color: #9ca3af; font-size: 11px; padding: 3px 8px; }
 </style>
 </head>
 <body>
@@ -619,6 +630,9 @@
           <label style="display:inline;margin:0;color:#e5e7eb;"><input type="checkbox" id="rf-on" style="width:auto;"> 正答率で絞り込む</label>
           <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
         </div>
+        <div style="margin-top:10px;"><label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px;">📄 紙面画像（zip）を読み込む（いくつでも一度に選べます）</label>
+          <input type="file" id="in-pages" accept=".zip,application/zip" multiple>
+          <div id="pages-info" style="font-size:11px;color:var(--muted);margin-top:4px;"></div></div>
         <div id="storage-info" style="font-size:11px;color:var(--muted);margin-top:8px;"></div>
       </div>
       <hr style="border-color:#1f2937;margin:12px 0;">
@@ -717,6 +731,21 @@
   <div class="modal">
     <div class="modal-h"><span>📅 今日の計画</span><button class="close-btn" data-close>閉じる</button></div>
     <div class="modal-b" id="pl-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Page images (v2.3) -->
+<div class="modal-bg" id="modal-page">
+  <div class="modal">
+    <div class="pg-bar">
+      <span class="tt" id="pg-title">📄 紙面</span>
+      <button class="pg-tab on" data-pg="q">問題</button>
+      <button class="pg-tab" data-pg="a">解説</button>
+      <button class="pg-tab" id="pg-zo">－</button>
+      <button class="pg-tab" id="pg-zi">＋</button>
+      <button class="close-btn" id="pg-close">閉じる</button>
+    </div>
+    <div id="pg-scroll"></div>
   </div>
 </div>
 
@@ -1995,6 +2024,7 @@
       lastStepKey = k;
     }
     paintPlanBtn();
+    if (typeof paintPageBtn === 'function') try { paintPageBtn(); } catch (_) {}
     isRevealed = false;
     const box = document.getElementById('card-box');
     box.classList.remove('revealed');
@@ -2120,7 +2150,7 @@
 
   document.getElementById('btn-deck').onclick = () => {
     document.getElementById('deck-count-info').textContent = `現在の登録カード数：${state.cards.length}枚`;
-    renderCardList(); renderBooks(); Sync.paint(); openModal('modal-deck');
+    renderCardList(); renderBooks(); Sync.paint(); paintPagesInfo(); openModal('modal-deck');
   };
   document.getElementById('btn-add-one').onclick = () => {
     const q = document.getElementById('in-q').value.trim();
@@ -2892,6 +2922,149 @@
   })();
   window.__catAnkiMerge = mergeStates;   // 動作テスト用
 
+  // =================== v2.3 紙面画像（問題・解説ページのAVIF） ===================
+  // 画像は学習データとは別のIndexedDB（cat_life_pages / img）に、キー「本のID:PDFページ」で保存。同期・バックアップには入れない。
+  const PDB = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const rq = indexedDB.open('cat_life_pages', 1);
+      rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('img')) rq.result.createObjectStore('img'); };
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    }).catch(e => { dbp = null; throw e; }));
+    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction('img', mode), r = fn(t.objectStore('img'));
+      t.oncomplete = () => res(r && 'result' in r ? r.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
+    }));
+    return {
+      get: k => tx('readonly', st => st.get(k)),
+      putMany: list => tx('readwrite', st => { list.forEach(([k, v]) => st.put(v, k)); return null; }),
+      keys: () => tx('readonly', st => st.getAllKeys()),
+      delMany: ks => tx('readwrite', st => { ks.forEach(k => st.delete(k)); return null; })
+    };
+  })();
+  const PAGES = new Map();   // 本のID → Set(PDFページ)
+  async function loadPageIndex() {
+    try {
+      PAGES.clear();
+      (await PDB.keys()).forEach(k => { const [b, p] = String(k).split(':'); if (!PAGES.has(b)) PAGES.set(b, new Set()); PAGES.get(b).add(Number(p)); });
+    } catch (e) { /* IndexedDBが使えない端末 */ }
+    paintPageBtn(); paintPagesInfo();
+  }
+  function paintPagesInfo() {
+    const el = document.getElementById('pages-info'); if (!el) return;
+    el.innerHTML = PAGES.size ? [...PAGES].map(([b, s]) => {
+      const bk = state.books.find(x => x.id === b);
+      return `${esc(bk ? bk.subject || bk.title : b)}：${s.size}ページ <button class="btn-sub" data-pgdel="${esc(b)}" style="padding:1px 6px;font-size:11px;">消す</button>`;
+    }).join('　') : 'まだ紙面画像はありません';
+  }
+  document.getElementById('pages-info').onclick = async e => {
+    const b = e.target.closest('[data-pgdel]'); if (!b) return;
+    const id = b.dataset.pgdel, s = PAGES.get(id); if (!s) return;
+    if (!confirm(`この本の紙面画像${s.size}ページを、この端末から消しますか？（カードと学習記録は消えません）`)) return;
+    await PDB.delMany([...s].map(p => id + ':' + p)); await loadPageIndex(); toast('紙面画像を消しました');
+  };
+  // 無圧縮zip（make_pages.pyが作る形）を読む
+  async function zipEntries(file) {
+    const tail = await file.slice(Math.max(0, file.size - 65558)).arrayBuffer(), dv = new DataView(tail);
+    let e = -1;
+    for (let i = tail.byteLength - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('zipの形が違います');
+    const cnt = dv.getUint16(e + 10, true), cdSize = dv.getUint32(e + 12, true), cdOff = dv.getUint32(e + 16, true);
+    const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()), td = new TextDecoder();
+    const out = []; let p = 0;
+    for (let i = 0; i < cnt; i++) {
+      if (cd.getUint32(p, true) !== 0x02014b50) throw new Error('zipの目次が壊れています');
+      const method = cd.getUint16(p + 10, true), size = cd.getUint32(p + 20, true);
+      const nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true), off = cd.getUint32(p + 42, true);
+      out.push({ name: td.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl)), method, size, off });
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  }
+  async function zipData(file, en) {
+    if (en.method !== 0) throw new Error('圧縮されたzipは読めません（make_pages.pyで作ってください）');
+    const h = new DataView(await file.slice(en.off, en.off + 30).arrayBuffer());
+    const s = en.off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    return file.slice(s, s + en.size).arrayBuffer();
+  }
+  async function importPagesZip(file) {
+    const ents = await zipEntries(file);
+    const me = ents.find(x => x.name === 'manifest.json'); if (!me) throw new Error('manifest.jsonがありません');
+    const man = JSON.parse(new TextDecoder().decode(await zipData(file, me)));
+    if (man.format !== 'cat-anki-pages') throw new Error('紙面画像のzipではありません');
+    const imgs = ents.filter(x => /^p\d+\.(avif|webp|jpg|png)$/.test(x.name));
+    let done = 0, batch = [];
+    for (const en of imgs) {
+      batch.push([man.book + ':' + Number(en.name.match(/\d+/)[0]), await zipData(file, en)]);
+      if (batch.length >= 25) { await PDB.putMany(batch); done += batch.length; batch = []; toast(`📄 ${file.name}：${done}/${imgs.length}ページ`); }
+    }
+    if (batch.length) { await PDB.putMany(batch); done += batch.length; }
+    return { man, done };
+  }
+  document.getElementById('in-pages').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    if (!files.length) return;
+    const msgs = [];
+    for (const f of files) {
+      try {
+        const { man, done } = await importPagesZip(f);
+        const bk = state.books.find(x => x.id === man.book);
+        msgs.push(`${bk ? bk.subject || bk.title : man.book} ${done}ページ（${man.part}/${man.parts}）`);
+      } catch (err) {
+        msgs.push(`${f.name}：読めませんでした（${err.message || err}）`);
+      }
+    }
+    await loadPageIndex();
+    toast('📄 紙面画像を読み込みました：' + msgs.join('、'));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  };
+  // カードの「📄」ボタン
+  function cardPages(c) {
+    if (!c || !c.src) return null;
+    const r = pmap().get(c.src.b + ':' + c.src.p); if (!r) return null;
+    const s = PAGES.get(c.src.b); if (!s) return null;
+    const q = (r.p.pages && r.p.pages.q) ? [r.p.pages.q].filter(n => s.has(n)) : [];
+    const a = ((r.p.pages && r.p.pages.a) || []).filter(n => s.has(n));
+    if (!q.length && !a.length) return null;
+    return { bk: r.bk, p: r.p, q, a };
+  }
+  function paintPageBtn() {
+    const b = document.getElementById('btn-page'); if (!b) return;
+    b.style.display = cardPages(currentCard) ? 'grid' : 'none';
+  }
+  let pgUrls = [], pgZoom = 1, pgInfo = null;
+  async function showPages(which) {
+    const box = document.getElementById('pg-scroll');
+    pgUrls.forEach(u => URL.revokeObjectURL(u)); pgUrls = [];
+    document.querySelectorAll('.pg-tab[data-pg]').forEach(t => t.classList.toggle('on', t.dataset.pg === which));
+    const list = which === 'q' ? pgInfo.q : pgInfo.a;
+    if (!list.length) { box.innerHTML = '<div class="pg-sep">このページの画像はありません</div>'; return; }
+    box.innerHTML = '';
+    for (const n of list) {
+      const buf = await PDB.get(pgInfo.bk.id + ':' + n);
+      const sep = document.createElement('div'); sep.className = 'pg-sep'; sep.textContent = `PDF ${n}ページ`; box.appendChild(sep);
+      if (!buf) { sep.textContent += '（画像なし）'; continue; }
+      const u = URL.createObjectURL(new Blob([buf], { type: 'image/avif' })); pgUrls.push(u);
+      const im = document.createElement('img'); im.src = u; im.style.width = (100 * pgZoom) + '%'; im.alt = `PDF ${n}ページ`;
+      box.appendChild(im);
+    }
+    box.scrollTop = 0; box.scrollLeft = 0;
+  }
+  function openPages(which) {
+    pgInfo = cardPages(currentCard); if (!pgInfo) return;
+    document.getElementById('pg-title').textContent = `📄 ${pgInfo.bk.subject || pgInfo.bk.title} No.${pgInfo.p.no}`;
+    document.getElementById('modal-page').classList.add('open');
+    showPages(which || (isRevealed && pgInfo.a.length ? 'a' : 'q'));
+  }
+  document.querySelectorAll('.pg-tab[data-pg]').forEach(t => t.onclick = () => showPages(t.dataset.pg));
+  const pgSetZoom = z => { pgZoom = Math.max(1, Math.min(2.5, z)); document.querySelectorAll('#pg-scroll img').forEach(im => { im.style.width = (100 * pgZoom) + '%'; }); };
+  document.getElementById('pg-zi').onclick = () => pgSetZoom(pgZoom + 0.25);
+  document.getElementById('pg-zo').onclick = () => pgSetZoom(pgZoom - 0.25);
+  document.getElementById('pg-close').onclick = () => {
+    document.getElementById('modal-page').classList.remove('open');
+    pgUrls.forEach(u => URL.revokeObjectURL(u)); pgUrls = [];
+  };
+
   document.getElementById('btn-sync-login').onclick = () => Sync.login();
   document.getElementById('btn-sync-now').onclick = () => Sync.tap();
   document.getElementById('btn-sync-out').onclick = () => Sync.logout();
@@ -2917,7 +3090,13 @@
     eb.style.cssText = 'width:24px;height:22px;font-size:11px;';
     eb.onclick = () => { if (currentCard && editCard(currentCard)) { document.getElementById('card-q').textContent = cq(currentCard); document.getElementById('card-a').textContent = ca(currentCard); } };
     document.getElementById('ui-fsrs-stat').after(eb);
+    const pb = document.createElement('button');
+    pb.className = 'icon-btn'; pb.id = 'btn-page'; pb.textContent = '📄'; pb.title = '紙面を見る';
+    pb.style.cssText = 'width:30px;height:22px;font-size:12px;margin-left:4px;';
+    pb.onclick = () => openPages();
+    eb.after(pb);
   })();
+  loadPageIndex();
   paintTagBtn();
   drawCat(0); requestAnimationFrame(walkLoop);
   if (BOOT_NOTE === 'migrated') setTimeout(() => toast('📦 データをIndexedDBに移しました。保存容量の上限が大きくなりました'), 600);
