@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.1</title>
+<title>猫人生スロット ANKI v2.2</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -459,6 +459,19 @@
   .tf-row input { width: auto !important; }
   .tf-row small { color: var(--muted); margin-left: auto; }
   .tf-sub { padding: 0 0 4px 22px; }
+  /* --- v2.2 180日計画 --- */
+  #btn-plan { display: none; background: linear-gradient(180deg, #0d9488, #0f766e); color: #fff; border: 1px solid #5eead4; border-radius: 9px; font-size: 13px; font-weight: 800; padding: 4px 10px; cursor: pointer; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #btn-plan.done { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; }
+  #btn-plan:active { transform: scale(0.95); }
+  @media (max-width: 400px) { #btn-plan { font-size: 12px; padding: 4px 8px; max-width: 120px; } }
+  .pl-day { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+  .pl-day b { font-size: 16px; }
+  .pl-step { display: flex; align-items: center; gap: 6px; padding: 7px 6px; border-bottom: 1px solid #1f2937; }
+  .pl-step.cur { background: rgba(13,148,136,0.18); border-radius: 8px; }
+  .pl-step .nm { flex: 1; min-width: 0; }
+  .pl-step .nm small { color: var(--muted); display: block; }
+  .pl-step .ct { font-size: 12px; color: #cbd5e1; white-space: nowrap; }
+  .pl-step.ok .ct { color: #86efac; }
 </style>
 </head>
 <body>
@@ -468,6 +481,7 @@
       <span>🐱</span>
       <span class="badge-age" id="ui-age">1 / 12歳</span>
       <button id="btn-tags" title="範囲で絞り込む">🏷 全範囲</button>
+      <button id="btn-plan" title="今日の計画">📅</button>
       <span class="badge-total" id="ui-total">総合 0</span>
     </div>
     <div class="h-btns">
@@ -594,13 +608,13 @@
       <div id="deck-count-info" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
-        <label>📖 問題集（PDFから作ったJSON）を読み込む</label>
+        <label>📖 問題集（PDFから作ったJSON）・📅 計画（plan_180.json）を読み込む</label>
         <input type="file" id="in-book" accept=".json,application/json">
         <div id="book-list"></div>
         <div style="margin-top:10px;font-size:12px;">新規カードの順番
           <select id="set-order"><option value="rateLow">正答率が低い順</option><option value="rateHigh">正答率が高い順</option><option value="book">本の順</option></select>
         </div>
-        <div style="margin-top:10px;"><button class="btn-sub" id="btn-tags2" style="width:100%">🏷 範囲（科目・章）で絞り込む</button></div>
+        <div style="margin-top:10px;display:flex;gap:6px;"><button class="btn-sub" id="btn-tags2" style="flex:1">🏷 範囲（科目・章）で絞り込む</button><button class="btn-sub" id="btn-plan2" style="flex:1">📅 今日の計画</button></div>
         <div style="margin-top:8px;font-size:12px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
           <label style="display:inline;margin:0;color:#e5e7eb;"><input type="checkbox" id="rf-on" style="width:auto;"> 正答率で絞り込む</label>
           <input type="number" id="rf-min" class="mini" min="0" max="100">%〜<input type="number" id="rf-max" class="mini" min="0" max="100">%
@@ -695,6 +709,14 @@
   <div class="modal">
     <div class="modal-h"><span id="rv-title">📖 確認画面</span><button class="close-btn" id="rv-close">閉じる</button></div>
     <div class="modal-b" id="rv-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Plan (v2.2) -->
+<div class="modal-bg" id="modal-plan">
+  <div class="modal">
+    <div class="modal-h"><span>📅 今日の計画</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b" id="pl-body"></div>
   </div>
 </div>
 
@@ -921,6 +943,7 @@
       life: createNewLife(1),
       zukan: [],
       revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
+      plan: null, // v2.2 180日計画
       cards: SAMPLE_CARDS.map((c, i) => makeCard(c[0], c[1], now + i))
     };
   }
@@ -977,6 +1000,7 @@
         tomb: { cards: { ...((s.tomb || {}).cards || {}) }, books: { ...((s.tomb || {}).books || {}) } },
         cards: Array.isArray(s.cards) ? s.cards : d.cards,
         lockedPlan: s.lockedPlan || null,
+        plan: s.plan || null,
         v: 2
       };
       if (!Array.isArray(m.life.stats) || m.life.stats.length !== 5) m.life.stats = [0, 0, 0, 0, 0];
@@ -1137,7 +1161,169 @@
     if (!f || !f.on || c.rate == null) return true;
     return c.rate >= (f.min ?? 0) && c.rate <= (f.max ?? 100);
   }
+  // =================== v2.2 180日計画：今日の範囲を科目ごとに出す ===================
+  // 計画JSON（format: cat-anki-plan）の日ごとの範囲（科目・本・No.）から、今日のカードを科目の順に出す。
+  // 1〜3周目＝範囲の全部／4・5周目＝範囲の中で一度でも「もう一度」を押したカード／仕上げ＝そのうち正答率70%以上。
+  // 前の学習日に「もう一度」を押した正答率70%以上のカードは、最初に「赤の解き直し」として出す。
+  // 範囲外のFSRSの復習（期日が来たもの）は、最後の「復習」で出す。範囲外の新規カードは出さない。
+  const planOn = () => !!(state && state.plan && state.plan.on && Array.isArray(state.plan.days) && state.plan.days.length);
+  const keyUTC = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const keyAdd = (k, n) => { const t = new Date(keyUTC(k) + n * 86400000); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`; };
+  function planDayNo() { return Math.round((keyUTC(todayStr()) - keyUTC(state.plan.start)) / 86400000) + 1; }
+  let WRONG = null, WRONG_KEY = '';
+  function wrongInfo() {
+    const lg = state.revlog, last = lg[lg.length - 1];
+    const key = todayStr() + '|' + lg.length + '|' + (last ? last[1] : 0);
+    if (WRONG && WRONG_KEY === key) return WRONG;
+    const ever = new Set(), yday = new Set();
+    const t1 = dayStart(Date.now()), t0 = t1 - 86400000;
+    lg.forEach(e => { if (e[2] === 1) { ever.add(String(e[0])); if (e[1] >= t0 && e[1] < t1) yday.add(String(e[0])); } });
+    WRONG = { ever, yday }; WRONG_KEY = key;
+    return WRONG;
+  }
+  let PLAN = null;          // 最後に計算した今日の計画（画面表示用）
+  function planState() {
+    const n = planDayNo(), d = state.plan.days.find(x => x.day === n) || null;
+    const now = Date.now(), t0 = dayStart(now), W = wrongInfo();
+    const hi = c => (c.rate ?? 0) >= 70;
+    const red = { key: '🔴赤', name: '🔴 赤の解き直し', label: '前の日に間違えた正答率70%以上', cards: [] };
+    const steps = d ? d.items.map(it => ({ key: it.subject, name: it.subject, label: `No.${it.from}–${it.to}`, it, cards: [] })) : [];
+    const rev = { key: '🔁復習', name: '🔁 復習（範囲外）', label: 'FSRSの期日が来たカード', cards: [] };
+    const byBook = new Map();
+    steps.forEach(s => s.it.books.forEach(b => { if (!byBook.has(b)) byBook.set(b, []); byBook.get(b).push(s); }));
+    const inPlan = new Set(), no = new Map();
+    state.cards.forEach(c => {
+      if (c.suspended) return;
+      const id = String(c.id);
+      if (c.src && W.yday.has(id) && hi(c)) { red.cards.push(c); inPlan.add(id); }
+      if (!c.src) return;
+      const ss = byBook.get(c.src.b); if (!ss) return;
+      const r = pmap().get(c.src.b + ':' + c.src.p); if (!r) return;
+      const pno = r.p.no;
+      for (const s of ss) {
+        if (pno < s.it.from || pno > s.it.to) continue;
+        if (d.mode === 'wrong' && !W.ever.has(id)) break;
+        if (d.mode === 'red' && !(W.ever.has(id) && hi(c))) break;
+        s.cards.push(c); inPlan.add(id); no.set(id, pno); break;
+      }
+    });
+    state.cards.forEach(c => {
+      if (c.suspended || c.state === 'new' || inPlan.has(String(c.id))) return;
+      if (c.due < nextDayStart(now) || c.lastReview >= t0) rev.cards.push(c);
+    });
+    const ord = c => (c.src && c.src.l != null) ? String(c.src.l) : '';
+    steps.forEach(s => s.cards.sort((a, b) => (no.get(String(a.id)) - no.get(String(b.id))) || ord(a).localeCompare(ord(b), 'ja')));
+    // 学習中（もう一度・学習ステップの途中）のカードは、その科目の間に期日が来れば出す。
+    // 科目を終えたあとに残ったものは、最後の「⏳ 学習中の残り」でまとめて出す（科目を行き来しない）
+    const tail = { key: '⏳残り', name: '⏳ 学習中の残り', label: 'もう一度・2回目のカード', cards: [] };
+    const all = [...(red.cards.length ? [red] : []), ...steps, rev];
+    all.forEach(s => {
+      s.fresh = s === rev ? s.cards.filter(c => c.lastReview < t0 && c.due <= now)
+        : s.cards.filter(c => c.lastReview < t0);
+      if (s === rev) tail.cards.push(...s.cards.filter(c => c.lastReview < t0 && c.due > now));   // 今日中にこれから期日が来る復習
+      s.lrn = s.cards.filter(c => c.lastReview >= t0 && (c.state === 'learning' || c.state === 'relearning')).sort((a, b) => a.due - b.due);
+      s.total = s.cards.length;
+      s.ok = !s.fresh.length;
+    });
+    const seenT = new Set();
+    all.forEach(s => s.lrn.forEach(c => tail.cards.push(c)));
+    tail.cards = tail.cards.filter(c => !seenT.has(c.id) && seenT.add(c.id)).sort((a, b) => a.due - b.due);
+    tail.fresh = tail.cards; tail.lrn = []; tail.total = tail.cards.length; tail.ok = !tail.cards.length;
+    all.push(tail);
+    const f = state.plan.focus;
+    let cur = f && f.day === todayStr() ? all.find(s => s.key === f.key && !s.ok) : null;
+    if (!cur) cur = all.find(s => !s.ok) || null;
+    PLAN = { n, d, steps: all, cur };
+    return PLAN;
+  }
+  function planPick(P) {
+    const s = P.cur; if (!s) return null;
+    const now = Date.now();
+    const dueL = s.lrn.filter(c => c.due <= now && c.id !== lastRatedId);
+    if (dueL.length) return dueL[0];
+    return s.fresh.find(c => c.id !== lastRatedId) || s.fresh[0] || null;
+  }
+  function paintPlanBtn() {
+    const b = document.getElementById('btn-plan'), t = document.getElementById('btn-tags');
+    if (!b) return;
+    const on = planOn();
+    b.style.display = on ? 'inline-block' : 'none';
+    t.style.display = on ? 'none' : '';
+    if (!on) return;
+    const P = PLAN;
+    b.classList.toggle('done', !!(P && P.d && !P.cur));
+    if (!P || !P.d) b.textContent = `📅 Day${P ? P.n : '?'}`;
+    else if (!P.cur) b.textContent = `📅 Day${P.n} 完了`;
+    else if (P.cur.key === '⏳残り') b.textContent = `📅 ⏳残り${P.cur.total}`;
+    else b.textContent = `📅 ${P.cur.name.replace(/（.*）/, '')} ${P.cur.total - P.cur.fresh.length}/${P.cur.total}`;
+  }
+  function renderPlanModal() {
+    const el = document.getElementById('pl-body'), pl = state.plan;
+    if (!pl) {
+      el.innerHTML = `<p>計画がまだありません。下から計画のファイル（plan_180.json）を読み込んでください。</p>
+        <div class="form-row" style="margin-top:10px;"><input type="file" id="pl-file" accept=".json,application/json"></div>`;
+      document.getElementById('pl-file').onchange = planFileChange;
+      return;
+    }
+    const P = planState();
+    const miss = [...new Set(pl.days.flatMap(d => d.items.flatMap(it => it.books)))].filter(id => !state.books.some(b => b.id === id));
+    const phase = P.d ? P.d.phase : (P.n < 1 ? 'まだ始まっていません' : '計画の期間が終わりました');
+    el.innerHTML = `
+      <label class="tf-row" style="padding:2px 0;font-size:13px;"><input type="checkbox" id="pl-on" ${pl.on ? 'checked' : ''}> 計画どおりに出す（オフにすると、今までの出し方に戻ります）</label>
+      <div class="pl-day"><b>今日は Day${P.n}</b><span style="color:#fde68a;">${esc(phase)}</span></div>
+      <div class="pl-day" style="font-size:12px;">
+        <button class="btn-sub" id="pl-prev">← 前の日をやる</button>
+        <button class="btn-sub" id="pl-next">次の日に進む →</button>
+        <span style="color:var(--muted);">Day1 ＝ <input type="date" id="pl-start" value="${pl.start}" style="width:auto;background:#090c14;border:1px solid #334155;color:#fff;border-radius:6px;padding:3px;"></span>
+      </div>
+      ${miss.length ? `<div class="rv-warn">まだ本棚にない問題集：${esc(miss.join('、'))}。📚から読み込んでカードにしてください。</div>` : ''}
+      <div style="margin-top:6px;">${P.steps.filter(s => s.total || s.key !== '⏳残り').map(s => `
+        <div class="pl-step ${s === P.cur ? 'cur' : ''} ${s.ok ? 'ok' : ''}">
+          <div class="nm"><b>${esc(s.name)}</b><small>${esc(s.label)}</small></div>
+          <span class="ct">${s.key === '⏳残り' ? `残り${s.total}枚` : `${s.ok ? '✅ ' : ''}${s.total - s.fresh.length}/${s.total}枚${s.lrn.length ? `・学習中${s.lrn.length}` : ''}`}</span>
+          ${s.ok || s === P.cur ? '' : `<button class="btn-sub" data-focus="${esc(s.key)}">これをやる</button>`}
+        </div>`).join('')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;">上から順に、1科目ずつ出します。科目の中は本の順（問題No.順）です。<br>
+      4周目・5周目は、範囲の中で一度でも「もう一度」を押したカードだけ。仕上げは、そのうち正答率70%以上のカードだけです。<br>
+      「間違えた」は「もう一度」で記録されます。間違えたときは必ず「もう一度」を押してください。</div>
+      <div class="form-row" style="margin-top:10px;"><label>計画のファイルを読み込み直す</label><input type="file" id="pl-file" accept=".json,application/json"></div>`;
+    document.getElementById('pl-file').onchange = planFileChange;
+    document.getElementById('pl-on').onchange = e => { pl.on = e.target.checked; planChanged(); };
+    document.getElementById('pl-prev').onclick = () => { pl.start = keyAdd(pl.start, 1); pl.focus = null; planChanged(); };
+    document.getElementById('pl-next').onclick = () => { pl.start = keyAdd(pl.start, -1); pl.focus = null; planChanged(); };
+    document.getElementById('pl-start').onchange = e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { pl.start = e.target.value; pl.focus = null; planChanged(); } };
+    el.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { pl.focus = { day: todayStr(), key: b.dataset.focus }; planChanged(); });
+  }
+  function planChanged() {
+    state.plan.at = Date.now();
+    state.stats.planToday = estimatePlan();
+    saveState();
+    if (!isRevealed) renderCard();
+    if (document.getElementById('modal-plan').classList.contains('open')) renderPlanModal();
+    paintPlanBtn();
+  }
+  function importPlan(b) {
+    if (!Array.isArray(b.days) || !b.start) { toast('計画のファイルの形が違います'); return; }
+    const old = state.plan;
+    state.plan = { on: true, title: b.title || '計画', start: old ? old.start : b.start, days: b.days, focus: null, at: Date.now() };
+    planChanged();
+    toast(`📅 ${state.plan.title}を読み込みました（${b.days.length}日分）`);
+  }
+  function planFileChange(e) {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => { let b; try { b = JSON.parse(t); } catch (_) { toast('JSONを読めませんでした'); return; }
+      if (b.format !== 'cat-anki-plan') { toast('計画のファイルではありません'); return; }
+      importPlan(b); });
+  }
+
   function estimatePlan() {
+    if (planOn()) {
+      try {
+        const P = planState();
+        const left = P.steps.reduce((a, s) => a + s.fresh.length, 0);
+        return Math.round((state.stats.doneToday || 0) + left * 1.3);
+      } catch (e) { /* 起動直後など */ }
+    }
     const end = nextDayStart();
     const cs = state.cards.filter(c => !c.suspended && tagOk(c));
     const due = cs.filter(c => c.state !== 'new' && c.due < end).length;
@@ -1168,6 +1354,14 @@
   function pickNextCard() {
     rollDay();
     const now = Date.now();
+    if (planOn()) {
+      const P = planState();
+      const left = P.steps.reduce((a, s) => a + (s.key === '⏳残り' ? 0 : s.fresh.length), 0);
+      document.getElementById('ui-queue').textContent = P.d
+        ? `📅 Day${P.n}｜${P.cur ? P.cur.name + ' 残り' + (P.cur.fresh.length) : '完了'}｜今日の残り ${left}`
+        : `📅 Day${P.n}（計画の期間外）`;
+      return planPick(P);
+    }
     const cards = state.cards.filter(c => !c.suspended && tagOk(c));
     const dueCards = cards.filter(c => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due);
     const ord = state.settings.newOrder || 'book';
@@ -1791,8 +1985,16 @@
     return `${JUDGE_LABEL[ch.judge] || ''}\n\n${ch.expl || ''}\n\n――――――\n${foot}`;
   }
 
+  let lastStepKey = null;
   function renderCard(forced) {
     const picked = pickNextCard(); currentCard = forced || picked;
+    if (planOn() && PLAN) {
+      const k = PLAN.cur ? PLAN.cur.key : null;
+      const prev = lastStepKey && PLAN.steps.find(s => s.key === lastStepKey);
+      if (lastStepKey && k !== lastStepKey && prev && prev.ok) toast(k ? `✅ ${prev.name}おわり！ 次は ${PLAN.cur.name}` : `✅ ${prev.name}おわり！`);
+      lastStepKey = k;
+    }
+    paintPlanBtn();
     isRevealed = false;
     const box = document.getElementById('card-box');
     box.classList.remove('revealed');
@@ -1805,6 +2007,8 @@
       if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
+        : planOn() && PLAN && !PLAN.d ? `📅 今日（Day${PLAN.n}）は計画の期間外です。📅を押して日を選んでください`
+        : planOn() ? `🎉 今日の計画（Day${PLAN ? PLAN.n : ''}）は完了！ おつかれさま`
         : `🎉 今日の分は完了！ 次の復習：${isFinite(nextDue) ? new Date(nextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '新規カードは明日の午前4時に補充'}`;
       document.getElementById('card-a').textContent = '';
       document.getElementById('ui-fsrs-stat').textContent = 'S:- D:- R:-%';
@@ -2211,7 +2415,9 @@
   }
   const openTags = () => { renderTagTree(); document.getElementById('modal-tags').classList.add('open'); };
   document.getElementById('btn-tags').onclick = openTags;
+  document.getElementById('btn-plan').onclick = () => { renderPlanModal(); document.getElementById('modal-plan').classList.add('open'); };
   document.getElementById('btn-tags2').onclick = openTags;
+  document.getElementById('btn-plan2').onclick = () => { renderPlanModal(); document.getElementById('modal-plan').classList.add('open'); };
   document.getElementById('tf-all').onclick = () => { state.settings.tagFilter.sel = allTagKeys(); state.settings.tagFilter.on = true; tagChanged(); };
   document.getElementById('tf-none').onclick = () => { state.settings.tagFilter.sel = []; tagChanged(); };
   function tagChanged() {
@@ -2247,6 +2453,7 @@
     f.text().then(txt => {
       e.target.value = '';
       let b; try { b = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
+      if (b.format === 'cat-anki-plan') { importPlan(b); return; }
       if (b.format !== 'cat-anki-book' || !b.book || !Array.isArray(b.problems)) {
         toast(Array.isArray(b.cards) ? 'これはバックアップです。「📥 復元」から読み込んでください' : '問題集のJSONではありません'); return;
       }
@@ -2473,6 +2680,8 @@
     }
     // 設定：最後に変えた側
     if ((rm.settingsAt || 0) > (lm.settingsAt || 0)) M.settings = { ...M.settings, ...R.settings };
+    // v2.2 計画：最後に変えた側
+    if (R.plan && (!L.plan || (R.plan.at || 0) > (L.plan.at || 0))) M.plan = R.plan;
     // 削除の記録
     const tomb = { cards: {}, books: {} };
     [L.tomb, R.tomb].forEach(t => {
