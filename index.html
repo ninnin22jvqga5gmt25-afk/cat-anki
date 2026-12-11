@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v2.8</title>
+<title>猫人生スロット ANKI v3.0</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -548,6 +548,65 @@
   #mk-bar.open { display: flex; }
   #mk-bar button { border: 1px solid #374151; border-radius: 8px; height: 34px; min-width: 38px; font-size: 13px; font-weight: 800; cursor: pointer; color: #111; }
   #mk-bar .mk-del, #mk-bar .mk-x { background: #1f2937; color: #e5e7eb; padding: 0 10px; }
+  /* --- v3.0 条文 --- */
+  a.lawref { color: #fbbf24; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+  .card-a a.lawref { color: #fde68a; }
+  #law-pop { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 540px; max-height: 62dvh; z-index: 80; display: none; flex-direction: column;
+    background: #0f172a; border: 1px solid #475569; border-bottom: none; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.7); }
+  #law-pop.open { display: flex; }
+  .lp-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #26324d; }
+  .lp-tt { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-body { overflow-y: auto; padding: 10px 14px 18px; font-size: 14px; line-height: 1.75; user-select: text; -webkit-user-select: text; }
+  .lp-cap { color: #9ca3af; font-size: 12px; margin-bottom: 4px; }
+  .lp-p { padding: 4px 6px; border-radius: 6px; margin-bottom: 2px; }
+  .lp-p.hit { background: rgba(250,204,21,.16); border-left: 3px solid #facc15; }
+  .lp-l { white-space: pre-wrap; }
+  .lp-l.it { padding-left: 1.2em; } .lp-l.it2 { padding-left: 2.4em; }
+  .lp-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  /* --- v3.0 予告演出 --- */
+  .pfx-run { position: absolute; left: -50px; z-index: 46; font-size: 30px; pointer-events: none; animation: pfxRun 1.1s linear forwards; }
+  @keyframes pfxRun { from { transform: translateX(0) scaleX(-1); } to { transform: translateX(620px) scaleX(-1); } }
+  .pfx-step, .pfx-giji { position: absolute; left: 50%; top: 50%; z-index: 43; transform: translate(-50%, -50%); padding: 8px 22px; border-radius: 14px; border: 3px solid currentColor;
+    background: rgba(5,8,20,.88); font-size: 32px; font-weight: 900; letter-spacing: .1em; pointer-events: none; animation: pfxIn .28s ease-out; white-space: nowrap; }
+  .pfx-giji { font-size: 40px; }
+  @keyframes pfxIn { from { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+  .pfx-step.sc-c4, .pfx-giji.sc-c4 { background: rgba(5,8,20,.88); border-color: #fff; }
+  .pfx-geki { position: absolute; inset: 0; z-index: 43; display: grid; place-items: center; pointer-events: none; font-size: 96px; font-weight: 900; font-family: serif;
+    color: #ff2d2d; -webkit-text-stroke: 3px #fff; text-shadow: 0 0 20px #ff0000, 0 0 50px #f59e0b; background: radial-gradient(circle, rgba(127,0,0,.55), transparent 70%); animation: pfxGeki .9s ease-out forwards; }
+  .pfx-geki.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; }
+  @keyframes pfxGeki { 0% { transform: scale(3) rotate(-12deg); opacity: 0; } 20% { transform: scale(1) rotate(-6deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: scale(1.1) rotate(-6deg); opacity: 0; } }
+  .pfx-pushwrap { position: absolute; inset: 0; z-index: 44; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.55); }
+  .pfx-push { width: 130px; height: 130px; border-radius: 50%; border: 6px solid #fff; cursor: pointer; font-size: 28px; font-weight: 900; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #ff8080, #dc2626 55%, #7f1d1d); box-shadow: 0 0 30px rgba(239,68,68,.9), inset 0 -8px 16px rgba(0,0,0,.4); animation: pulse .25s infinite alternate; }
+  .pfx-pushhint { margin-top: 8px; font-size: 13px; font-weight: 800; color: #fde68a; }
+  .pfx-pushres { font-size: 70px; font-weight: 900; text-align: center; line-height: 1; animation: bossWin .4s ease-out forwards; }
+  .pfx-pushres small { display: block; font-size: 22px; margin-top: 6px; }
+  .pfx-pushres.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255,0,110,.9)); }
+  .reach-banner.sp { font-size: 34px; }
+  .reach-banner.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; }
+  /* --- v2.9 宇宙飛行士 選抜試験 --- */
+  .cs-space { font-size: 10px; color: #7dd3fc; margin-left: 4px; font-weight: 800; }
+  .space-ch { position: absolute; inset: 0; z-index: 57; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; overflow: hidden;
+    background: radial-gradient(1px 1px at 10% 20%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 30% 60%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 55% 15%, #fff 50%, transparent 60%), radial-gradient(1.5px 1.5px at 80% 40%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 90% 80%, #fff 50%, transparent 60%), radial-gradient(1px 1px at 20% 85%, #fff 50%, transparent 60%), radial-gradient(circle at 50% 120%, #1e3a8a, #050816 70%);
+    animation: pcFade .4s ease-out; }
+  .sc-title { font-size: 22px; font-weight: 900; letter-spacing: .06em; margin-bottom: 4px; animation: bossWin .5s ease-out forwards; }
+  .sc-yokoku { font-size: 13px; font-weight: 900; margin-bottom: 14px; padding: 2px 12px; border-radius: 99px; border: 2px solid currentColor; }
+  .sc-c0 { color: #60a5fa; text-shadow: 0 0 10px #3b82f6; } .sc-c1 { color: #4ade80; text-shadow: 0 0 10px #22c55e; }
+  .sc-c2 { color: #f87171; text-shadow: 0 0 12px #ef4444; } .sc-c3 { color: #fbbf24; text-shadow: 0 0 14px #f59e0b; }
+  .sc-title.sc-c4, .sc-yokoku.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; border-color: #fff; filter: drop-shadow(0 0 8px rgba(255,0,110,.9)); animation: bossWin .5s ease-out forwards, pulse .35s .5s infinite alternate; }
+  .sc-list { width: 100%; max-width: 300px; }
+  .sc-row { display: flex; justify-content: space-between; padding: 7px 12px; margin: 4px 0; border-radius: 9px; font-size: 14px; font-weight: 800; color: #475569; border: 1px solid #1e293b; background: rgba(15,23,42,.6); }
+  .sc-row.on { color: #fff; border-color: #7dd3fc; box-shadow: 0 0 12px rgba(125,211,252,.6); animation: reachPulse .25s infinite alternate; --pre: #7dd3fc; }
+  .sc-row.ok { color: #bbf7d0; border-color: #22c55e; background: rgba(34,197,94,.18); animation: none; box-shadow: 0 0 10px rgba(34,197,94,.5); }
+  .sc-row.ng { color: #fca5a5; border-color: #ef4444; background: rgba(239,68,68,.15); animation: none; box-shadow: none; }
+  .sc-big { margin-top: 14px; min-height: 52px; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 0 14px #7dd3fc; }
+  .sc-big.num { font-size: 64px; color: #fde047; text-shadow: 0 0 20px #f59e0b, 0 0 40px #ef4444; }
+  .sc-big.cd { font-size: 22px; }
+  .sc-big.win { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; -webkit-text-stroke: 1px #fff; }
+  .sc-big.lose { color: #93c5fd; text-shadow: none; font-size: 28px; }
+  .sc-big.pop { animation: bossWin .45s ease-out forwards; }
+  .sc-sub { margin-top: 6px; font-size: 13px; color: #fde68a; font-weight: 800; text-align: center; min-height: 18px; }
+  .sc-tap { margin-top: 12px; font-size: 11px; color: #9ca3af; }
   /* --- v2.8 能力値ランク・ボス戦 --- */
   .rk { display: inline-block; min-width: 15px; text-align: center; font-size: 10px; font-weight: 900; margin-left: 3px; padding: 0 3px; border-radius: 4px; line-height: 15px; color: #fff; vertical-align: 1px; }
   .rk-S { background: var(--c-rainbow); text-shadow: 0 0 3px #000; box-shadow: 0 0 6px rgba(255,0,110,.8); }
@@ -616,7 +675,7 @@
   <!-- Middle: Cat Stage -->
   <section id="cat-strip">
     <div id="cat-bg"></div><div id="cat-tod"></div>
-    <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-pace" id="cat-pace"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
+    <div class="cs-top"><b id="cat-stage">0歳・誕生</b><span id="cat-title" class="cat-title"></span><span class="cs-pace" id="cat-pace"></span><span class="cs-space" id="cat-space"></span><span class="cs-rank" id="ui-life-info">第1生 ／ 41,000匹中 ---位</span><span class="rush-pill">🔥RUSH</span></div>
     <div class="event-ticker" id="event-ticker">🐣 新しい猫が生まれた！</div>
     <div class="cs-ground"><div class="age-bar" id="age-bar"></div></div>
     <div id="cat-walker"><canvas id="cat-sprite" width="24" height="14"></canvas></div>
@@ -677,7 +736,7 @@
           <tr><td class="t-rainbow">■ 虹</td><td>+15〜20</td><td>0.3%</td></tr>
         </tbody>
       </table>
-      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%<br>🚀 宇宙飛行士猫：12歳の締めに平均0.3%（順位が高いほど選ばれやすい。1位で約0.9%）<br>
+      <p style="font-size:12px;margin-top:6px;">🏠 生まれ：家猫 30〜65%（素質が高いほど家猫）／野良は甘えが高いほど拾われやすい<br>👑 ウルトラレア「ぷち」：1猫生あたり 0.05%<br>🚀 宇宙飛行士猫：12歳で「宇宙飛行士 選抜試験」（書類審査→体力テスト→宇宙適性検査→最終面接→打ち上げ）。平均0.3%、順位が高いほど選ばれやすい（1位で約0.9%）。9歳からは今の確率が猫の欄に出ます。最初の予告の色が信頼度：青＜緑＜赤＜金＜虹（虹は確定）<br>
         ⚔️ 3歳で「ボス猫・ぷち」、7歳で「ボス猫・ぷちⅡ」と対決：5つの能力を1つずつ比べて3勝以上で勝ち。勝つと全能力+4（Ⅱは+8）＆RUSH突入、負けても全能力+1。勝率の目安は約4割・約3割<br>
         🏅 ランク（能力値・猫ランク）：同じペースで育った41,000匹の同い年と比べて　S＝上位1%／A＝5%／B＝15%／C＝35%／D＝60%／E＝80%／F＝95%／G＝それ以下</p>
       <p style="font-weight:700;margin-top:8px;">隠し素質（設定1〜6）の振り分け</p>
@@ -742,6 +801,14 @@
       </div>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
+        <label>⚖️ 条文（e-Gov法令検索のデータ）。解説の「792条」などをタップすると条文が出ます</label>
+        <button class="btn-sub" id="btn-law-fetch" style="width:100%;">⚖️ e-Govから主な法律を自動で取り込む</button>
+        <div style="font-size:11px;color:var(--muted);margin:6px 0 4px;">自動で取れないときは、e-Gov法令検索で法律を開いて「ダウンロード」→ XML（zipのままでOK）を保存し、ここで選んでください（いくつでも一度に選べます）</div>
+        <input type="file" id="in-laws" accept=".xml,.zip,application/xml,text/xml,application/zip" multiple>
+        <div id="laws-info" style="font-size:11px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+      <hr style="border-color:#1f2937;margin:12px 0;">
+      <div class="form-row">
         <label>☁️ Google Drive 同期（パソコンとiPhoneで同じデータを使う）</label>
         <div id="sync-info" style="font-size:12px;line-height:1.5;"></div>
         <div style="display:flex;gap:6px;margin-top:6px;">
@@ -802,6 +869,10 @@
           <span style="margin-left:10px;">固定：</span><input type="number" id="set-pace-fixed" class="mini" min="1" max="50"><span>枚で1歳</span>
         </div>
         <div id="pace-info" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+      <div class="form-row">
+        <label>🎰 演出の多さ</label>
+        <select id="set-fx"><option value="2">パチンコ全開（予告・擬似連・PUSHボタン など）</option><option value="1">ふつう（予告は少なめ）</option><option value="0">ひかえめ（予告なし・リーチだけ）</option></select>
       </div>
       <button class="btn-primary" id="btn-save-fsrs">設定を保存（既存期限は再スケジュールしない）</button>
       <hr style="border-color:#1f2937;margin:12px 0;">
@@ -867,9 +938,11 @@
         <button class="btn-sub" data-demo="cutin">斜めカットイン</button>
         <button class="btn-sub" data-demo="rush">🔥 覚醒RUSH突入</button>
         <button class="btn-sub" data-demo="freeze">✨ ロングフリーズ</button>
+        <button class="btn-sub" data-demo="allfx">🎰 予告てんこ盛り</button>
         <button class="btn-sub" data-demo="set6">設定6で即転生</button>
         <button class="btn-sub" data-demo="puchi">👑 ぷち降臨</button>
-        <button class="btn-sub" data-demo="astro">🚀 宇宙飛行士猫（演出だけ）</button>
+        <button class="btn-sub" data-demo="astro">🚀 宇宙選抜・当たり（演出だけ）</button>
+        <button class="btn-sub" data-demo="astro-x">🚀 宇宙選抜・ハズレ（演出だけ）</button>
         <button class="btn-sub" data-demo="boss3">⚔️ ボス猫・ぷち戦（演出だけ）</button>
         <button class="btn-sub" data-demo="boss7">⚔️ ボス猫・ぷちⅡ戦（演出だけ）</button>
       </div>
@@ -1119,8 +1192,19 @@
       puchi, origin, home: origin === 'house', adoptAge: 2 + Math.floor(Math.random() * 4),
       coat: puchi ? 'puchi' : Math.floor(Math.random() * 7),
       events: [],
-      perAge: computePerAge(), spins: 0, yearGain: 0, yearBest: null
+      perAge: computePerAge(), spins: 0, yearGain: 0, yearBest: null, m28: true
     };
+  }
+  // v2.8.1 設定が「1枚で1歳」なら、まだ育っていない猫も1枚で1歳にする（同期で前の猫の状態が戻ってきたときも）
+  function migrateLife(st) {
+    const L = st.life; if (!L || L.m28) return false;
+    L.m28 = true;
+    const pc = (st.settings || {}).pace || {};
+    // 育ち始めた猫は、能力値が前のペースで伸びているので順位がおかしくなる。まだ0歳の猫だけ切り替える
+    if (L.done || L.age > 0 || L.spins > 0 || (L.perAge || 1) === 1 || pc.mode !== 'fixed' || Number(pc.fixed) !== 1) return false;
+    L.perAge = 1; L.spins = 0; L.yearGain = 0; L.yearBest = null;
+    st.meta = st.meta || {}; st.meta.lifeAt = Date.now();     // 同期のとき、直した猫の方を使わせる
+    return true;
   }
   function loadState() {
     const raw = BOOT_RAW;
@@ -1148,8 +1232,9 @@
       if (!m.life.perAge) m.life.perAge = 1;
       if (!m.settings.pace1) {       // v2.8 既定を「カード1枚で1歳」に変更（今の猫もこのペースにする）
         m.settings.pace = { ...m.settings.pace, mode: 'fixed', fixed: 1 }; m.settings.pace1 = true; m.meta.settingsAt = Date.now();
-        if (!m.life.done && (m.life.perAge || 1) !== 1) { m.life.perAge = 1; m.life.spins = 0; m.life.yearGain = 0; m.life.yearBest = null; }
       }
+      if (s.life) m.life.m28 = !!s.life.m28;          // 既定の新しい猫の印を引き継がない
+      migrateLife(m);
       if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
       return m;
     } catch (e) {
@@ -1660,10 +1745,12 @@
     const total = shown.stats.reduce((a, b) => a + b, 0);
     document.getElementById('ui-age').textContent = `${shown.age} / 12歳`;
     document.getElementById('ui-total').textContent = `総合 ${total}`;
+    const rkNow = estimateRank(total - (shown.yearGain || 0), shown.age), rkN = parseInt(String(rkNow).replace(/,/g, ''), 10);
+    document.getElementById('cat-space').textContent = shown.age >= 9 && rkN ? `🚀宇宙${(astroProb(rkN) * 100).toFixed(2)}%` : '';
     document.getElementById('ui-life-info').textContent =
       `第${state.life.num}生 ／ 41,000匹中 ${estimateRank(total - (shown.yearGain || 0), shown.age)}位`;
     const per = state.life.perAge || 1;
-    document.getElementById('cat-pace').textContent = per > 1 ? `${shown.spins}/${per}` : '';
+    document.getElementById('cat-pace').textContent = per > 1 ? `🎂${shown.age + 1}歳まであと${per - shown.spins}枚` : '';
     document.getElementById('slot-area').classList.toggle('rush-mode', shown.rush);
     renderCatPanel();
     shown.stats.forEach((v, i) => {
@@ -1724,10 +1811,13 @@
         results[gIdx] = rollTierForSlot(gIdx, Math.random() < 0.1 ? 'rainbow' : 'red');
       }
     }
-    return { results, crackIdx, isFreeze, isCutin, enterRush, willRush, demo: !!force, adoptRoll: Math.random(), bRolls: Array.from({ length: 5 }, () => Math.random()) };
+    return { results, crackIdx, isFreeze, isCutin, enterRush, willRush, demo: !!force, fxAll: force === 'allfx', adoptRoll: Math.random(), bRolls: Array.from({ length: 5 }, () => Math.random()), aRolls: [Math.random(), Math.random(), Math.random()] };
   }
 
-  function completeLife() {
+  // v2.9 宇宙飛行士猫の確率（平均0.3%・1位で約0.9%）
+  const astroProb = rankNum => { const u = Math.min(1, Math.max(0, (rankNum - 1) / 41000)); return 0.009 * (1 - u) * (1 - u); };
+  const SPACE_STAGES = ['書類審査', '体力テスト', '宇宙適性検査', '最終面接', '打ち上げ'];
+  function completeLife(plan) {
     const life = state.life;
     if (life.done) return;
     const total = life.stats.reduce((a, b) => a + b, 0);
@@ -1742,7 +1832,17 @@
     if (life.puchi) { title = '👑 ぷち（ULTRA RARE）／' + title; frame = 'frame-blackrainbow'; }
     // v2.6 締めのイベント：宇宙飛行士猫。平均0.3%、順位が高いほど選ばれやすい（1位で約0.9%・真ん中で約0.23%）
     const u = Math.min(1, Math.max(0, (rankNum - 1) / 41000));
-    const astro = life.forceAstro || Math.random() < 0.003 * 3 * (1 - u) * (1 - u);
+    const ar = (plan && plan.aRolls) || [Math.random(), Math.random(), Math.random()];   // 取り消しても同じ結果
+    const astro = life.forceAstro || ar[0] < astroProb(rankNum);
+    // 選抜試験をどこまで進むか（ハズレでも、順位が高いほど先まで進みやすい）と、最初の予告の色
+    let reach = 5;
+    if (!astro) {
+      const bo = 1 + 3 * (1 - u), w = [70, 20, 7, 2.5, 0.5].map((x, k) => x * Math.pow(bo, k / 2));
+      let r = ar[1] * w.reduce((a, b) => a + b, 0); reach = 0;
+      while (reach < 4 && (r -= w[reach]) > 0) reach++;
+    }
+    const color = astro ? (ar[2] < 0.3 ? 4 : ar[2] < 0.7 ? 3 : ar[2] < 0.95 ? 2 : 1)   // 虹＝確定
+      : Math.min(3, [0, 1, 1, 2, 3][reach] + (ar[2] < 0.12 ? 1 : 0));
     if (astro) {
       title = '🚀 宇宙飛行士猫／' + title; frame = 'frame-space';
       (life.events = life.events || []).push({ a: 12, t: '🚀 宇宙飛行士猫に選ばれ、宇宙へ旅立った！', k: 'rainbow', v: 999 });
@@ -1750,7 +1850,7 @@
     life.done = true;
     const letter = letterByRank(rankNum);
     const sl = life.stats.map((v, i) => statLetter(i, v, 12));
-    life.result = { title, frame, total, rank: rankNum, astro, letter, sl };
+    life.result = { title, frame, total, rank: rankNum, astro, letter, sl, space: { reach, color } };
     state.zukan.unshift({
       num: life.num, title, total, rank: rankNum, setting: life.setting, frame, letter,
       date: new Date().toLocaleDateString('ja-JP')
@@ -1796,7 +1896,7 @@
       (life.events = life.events || []).push(bev);
       bt.ev = bev; plan.battle = bt;
     }
-    if (life.age >= 12) completeLife();
+    if (life.age >= 12) completeLife(plan);
   }
 
   function cancelDisplay() {
@@ -1804,6 +1904,7 @@
     document.getElementById('freeze-overlay').style.display = 'none';
     document.getElementById('cutin-overlay').style.display = 'none';
     pendingDisplay = null; isSpinning = false;
+    document.querySelectorAll('.pfx').forEach(x => x.remove());
     try { pgVis(); } catch (_) {}
   }
   function finishDisplay() {
@@ -1819,7 +1920,8 @@
     if (plan.battle && !plan.demo) showBattle(plan.battle);
     if (state.life.done) {
       const L = state.life;
-      if (L.result && L.result.astro && !L.astroShown) { L.astroShown = true; saveState(true); astroFanfare(); setTimeout(showResultModal, 4600); }
+      if (L.result && L.result.space && !L.astroShown) { L.astroShown = true; saveState(true); spaceChance(L.result.space, showResultModal); }
+      else if (L.result && L.result.astro && !L.astroShown) { L.astroShown = true; saveState(true); astroFanfare(); setTimeout(showResultModal, 4600); }
       else showResultModal();
     }
   }
@@ -1845,12 +1947,15 @@
     const HIGH = ['red', 'gold', 'rainbow'];
     const shake = big => { appEl.classList.remove('screen-shake', 'screen-shake-big'); void appEl.offsetWidth; appEl.classList.add(big ? 'screen-shake-big' : 'screen-shake'); };
     const highCount = results.filter((r, i) => HIGH.includes(r.key) && i !== crackIdx).length;
-    const reach = highCount >= 2 || results.some(r => r.key === 'rainbow') || Math.random() < 0.06; // ガセリーチあり
+    const reach = plan.fxAll || highCount >= 2 || results.some(r => r.key === 'rainbow') || Math.random() < 0.06; // ガセリーチあり
     const rnd = n => Array.from({ length: n }, () => {
       const t = TIERS[Math.floor(Math.random() * TIERS.length)];
       return `<div class="reel-cell t-${t.key}">+${t.min}</div>`;
     }).join('');
-    const startDelay = isFreeze ? 1100 : (isCutin ? (enterRush ? 1800 : 650) : 0);
+    const fx = planFx(plan, reach);
+    const pre = runPreFx(fx, T, rnd);
+    const startDelay = pre + (isFreeze ? 1100 : (isCutin ? (enterRush ? 1800 : 650) : 0));
+    T(() => {
     if (isFreeze) {
       const ov = document.getElementById('freeze-overlay');
       ov.style.display = 'flex'; beep(110, 0.8, 'sawtooth', 0.14);
@@ -1862,6 +1967,7 @@
       T(() => { ov.style.display = 'none'; }, 800);
       if (enterRush) T(rushTitle, 650);
     }
+    }, pre);
     T(() => {
       beep(140, 0.25, 'sawtooth', 0.09); beep(420, 0.15, 'square', 0.05, 0.06); // レバーON
       let stopped = 0, tickN = 0;
@@ -1890,7 +1996,8 @@
           cardEl.classList.add('reach-glow', `pre-${hi ? res.key : 'other'}`);
           if (i === 3) {
             const bn = document.createElement('div');
-            bn.className = 'reach-banner'; bn.textContent = '⚡ リ ー チ ⚡';
+            bn.className = 'reach-banner' + (fx.sp ? ' sp sc-c' + Math.min(4, fx.hot + 1) : ''); bn.textContent = fx.sp === 'SPSP' ? '🔥 SPSPリーチ 🔥' : fx.sp ? '⚡ SPリーチ ⚡' : '⚡ リ ー チ ⚡';
+            if (fx.sp) { beep(330, 0.4, 'sawtooth', 0.1); beep(494, 0.4, 'square', 0.08, 0.15); }
             document.getElementById('slot-area').appendChild(bn);
             setTimeout(() => bn.remove(), 1200);
           }
@@ -1941,6 +2048,105 @@
     }, startDelay);
   }
 
+  // =================== v3.0 パチンコ風の予告演出 ===================
+  // 当たりが強いほど予告が出やすく・強くなる（ハズレでも出る＝ガセあり）。虹の色は確定。
+  function planFx(plan, reach) {
+    const lv = (state.settings.fxLevel ?? 2), m = lv === 2 ? 1 : lv === 1 ? 0.45 : 0;
+    const ks = plan.results.map(r => r.key);
+    const hot = plan.isFreeze || plan.enterRush || ks.includes('rainbow') ? 3 : ks.includes('gold') ? 2 : ks.includes('red') ? 1 : 0;
+    const R = Math.random, pick = p => R() < p * m;
+    const fx = { hot, step: 0, group: false, giji: 0, push: null, geki: false, sp: null };
+    if (plan.fxAll) return { hot: 3, step: 5, group: true, giji: 3, push: 4, geki: true, sp: 'SPSP' };
+    if (pick([0.1, 0.4, 0.65, 0.9][hot])) fx.step = [1, 2, 3, 4][hot] + (R() < [0.3, 0.4, 0.5, 0.6][hot] ? 1 : 0);
+    fx.group = pick([0.03, 0.15, 0.3, 0.55][hot]);
+    if (pick([0.04, 0.25, 0.45, 0.7][hot])) fx.giji = [1, 1, 2, 2][hot] + (R() < [0, 0.3, 0.3, 0.6][hot] ? 1 : 0);
+    if (pick([0.03, 0.18, 0.35, 0.6][hot])) fx.push = [0, R() < 0.6 ? 1 : 2, R() < 0.5 ? 2 : 3, R() < 0.5 ? 3 : 4][hot];
+    fx.geki = hot >= 2 ? pick(0.45) : hot === 1 ? pick(0.06) : false;
+    if (reach && m) fx.sp = hot >= 2 ? (R() < 0.55 ? 'SP' : 'SPSP') : hot === 1 && R() < 0.3 ? 'SP' : null;
+    return fx;
+  }
+  const FX_CN = ['青', '緑', '赤', '金', '虹'], FX_TXT = ['チャンス', 'チャンス！', '激アツ！！', '超激アツ！！！', '確定！！！！'];
+  function runPreFx(fx, T, rnd) {
+    const area = document.getElementById('slot-area'), app = document.getElementById('app');
+    const add = (par, cls, html) => { const e = document.createElement('div'); e.className = 'pfx ' + cls; e.innerHTML = html; par.appendChild(e); return e; };
+    let t = 0;
+    if (fx.group) {                                     // 群予告：猫の大群が横切る
+      T(() => {
+        beep(300, 0.5, 'sawtooth', 0.05);
+        for (let k = 0; k < 14; k++) {
+          const c = add(app, 'pfx-run', ['🐈', '🐱', '🐈‍⬛', '😺'][k % 4]);
+          c.style.top = (6 + Math.random() * 38) + '%'; c.style.animationDelay = (k * 0.06) + 's';
+          setTimeout(() => c.remove(), 1600);
+        }
+      }, t);
+      t += 900;
+    }
+    if (fx.step) {                                      // ステップアップ予告
+      for (let k = 1; k <= fx.step; k++) {
+        T(() => {
+          area.querySelectorAll('.pfx-step').forEach(x => x.remove());
+          add(area, 'pfx-step sc-c' + (k - 1), `STEP ${k}`);
+          beep(330 + k * 110, 0.16, 'square', 0.09);
+          if (k >= 4) flashColor(k === 5 ? 'rainbow' : 'gold');
+        }, t + (k - 1) * 420);
+      }
+      t += fx.step * 420 + 380;
+      T(() => area.querySelectorAll('.pfx-step').forEach(x => x.remove()), t - 40);
+    }
+    if (fx.geki) {                                      // 激熱の文字
+      T(() => { add(area, 'pfx-geki' + (fx.hot >= 3 ? ' sc-c4' : ''), '激熱'); shakeApp(true); [880, 660, 880].forEach((f, k) => beep(f, 0.12, 'square', 0.1, k * 0.09)); }, t);
+      t += 1000;
+      T(() => area.querySelectorAll('.pfx-geki').forEach(x => x.remove()), t - 40);
+    }
+    if (fx.push != null) {                              // PUSHボタン演出（タップか、少し待つと自動）
+      const PT = t;
+      T(() => {
+        const w = add(area, 'pfx-pushwrap', '<button class="pfx-push">PUSH!</button><div class="pfx-pushhint">タップ！</div>');
+        beep(523, 0.1, 'square', 0.08); beep(523, 0.1, 'square', 0.08, 0.15);
+        let fired = false;
+        const fire = () => {
+          if (fired) return; fired = true;
+          w.innerHTML = `<div class="pfx-pushres sc-c${fx.push}">${FX_CN[fx.push]}<small>${FX_TXT[fx.push]}</small></div>`;
+          if (fx.push >= 2) flashColor(fx.push === 4 ? 'rainbow' : fx.push === 3 ? 'gold' : 'red');
+          if (fx.push >= 3) shakeApp(true);
+          playTierSfx(['blue', 'green', 'red', 'gold', 'rainbow'][fx.push]);
+        };
+        w.querySelector('button').onclick = e => { e.stopPropagation(); fire(); };
+        T(fire, 1700);
+        T(() => w.remove(), 2700);
+      }, PT);
+      t += 2750;
+    }
+    for (let g = 1; g <= fx.giji; g++) {                // 擬似連：いったん止まって、また回り出す
+      T(() => {
+        for (let i = 0; i < 5; i++) {
+          const st = document.getElementById(`reel-strip-${i}`), win = document.getElementById(`reel-win-${i}`);
+          if (!st) continue;
+          const loop = rnd(10); st.style.transition = 'none'; st.style.transform = ''; st.innerHTML = loop + loop;
+          st.classList.add('looping'); win.classList.add('spinning');
+        }
+        beep(140, 0.2, 'sawtooth', 0.08);
+      }, t);
+      T(() => {
+        for (let i = 0; i < 5; i++) {
+          const st = document.getElementById(`reel-strip-${i}`), win = document.getElementById(`reel-win-${i}`);
+          if (!st) continue;
+          st.classList.remove('looping'); win.classList.remove('spinning');
+          st.innerHTML = `<div class="reel-cell t-gray">🐾</div>`;
+          st.style.transform = `translateY(${(win.clientHeight - 76) / 2}px)`;
+          beep(240 + i * 40, 0.05, 'square', 0.06, i * 0.05);
+        }
+      }, t + 650);
+      T(() => {
+        add(area, 'pfx-giji sc-c' + Math.min(4, g + (fx.hot >= 2 ? 1 : 0)), `擬似${g + 1}`);
+        [660, 880, 1046].slice(0, g + 1).forEach((f, k) => beep(f, 0.12, 'square', 0.1, k * 0.08));
+        if (g >= 2) shakeApp(g >= 3);
+      }, t + 950);
+      t += 1700;
+      T(() => area.querySelectorAll('.pfx-giji').forEach(x => x.remove()), t - 60);
+    }
+    return t;
+  }
   function burst(cardEl, key) {
     const set = key === 'rainbow' ? ['🌈', '✨', '⭐', '💎', '🐱'] : key === 'gold' ? ['🪙', '✨', '💰'] : ['🔥', '💥'];
     const n = key === 'rainbow' ? 22 : key === 'gold' ? 16 : 10;
@@ -2060,7 +2266,10 @@
   function catEvent(ev) {
     const tk = document.getElementById('event-ticker');
     tk.className = `event-ticker ev-${ev.k}`;
-    tk.textContent = `${state.life.puchi ? 'ぷち ' : ''}${ev.a}歳${ev.partial && (state.life.perAge || 1) > 1 ? 'の日々' : ''} ${ev.t}`;
+    const per = state.life.perAge || 1;
+    tk.textContent = ev.partial && per > 1
+      ? `${state.life.puchi ? 'ぷち ' : ''}${shown.age}歳 ${ev.t}`
+      : `${state.life.puchi ? 'ぷち ' : ''}${ev.a}歳 ${ev.t}`;
     void tk.offsetWidth; tk.classList.add('ev-in');
     const strip = document.getElementById('cat-strip'), sp = document.getElementById('cat-sprite');
     const b = document.createElement('span');
@@ -2241,6 +2450,63 @@
     o.onclick = close;
     setTimeout(close, D + 5 * step + 3800);
   }
+  // v2.9 12歳の「宇宙飛行士 選抜試験」：段階を1つずつ突破していく。予告の色＝信頼度（青→緑→赤→金→虹＝確定）
+  function spaceChance(sp, after) {
+    const app = document.getElementById('app');
+    const o = document.createElement('div'); o.className = 'space-ch';
+    const CN = ['青', '緑', '赤', '金', '虹'];
+    o.innerHTML = `<div class="sc-title sc-c${sp.color}">🚀 宇宙飛行士 選抜試験 🚀</div>
+      <div class="sc-yokoku sc-c${sp.color}">予告：${CN[sp.color]}${sp.color === 4 ? '（確定！？）' : ''}</div>
+      <div class="sc-list">${SPACE_STAGES.map((n, i) => `<div class="sc-row" id="scr-${i}"><span>${i + 1}. ${n}</span><b></b></div>`).join('')}</div>
+      <div class="sc-big" id="sc-big"></div><div class="sc-sub" id="sc-sub"></div>`;
+    app.appendChild(o);
+    const ts = []; const T = (f, ms) => ts.push(setTimeout(f, ms));
+    const big = (t, cls) => { const b = o.querySelector('#sc-big'); b.className = 'sc-big ' + (cls || ''); b.textContent = t; void b.offsetWidth; b.classList.add('pop'); };
+    beep(98, 0.6, 'sawtooth', 0.1);
+    if (sp.color >= 3) { flashColor(sp.color === 4 ? 'rainbow' : 'gold'); beep(1046, 0.3, 'square', 0.09, 0.2); }
+    if (sp.color === 4) [523, 784, 1046, 1568].forEach((f, i) => beep(f, 0.25, 'square', 0.1, 0.3 + i * 0.07));
+    let t = 1600;
+    let done = false;
+    const finish = win => {
+      if (done) return; done = true;
+      if (win) { o.remove(); astroFanfare(); setTimeout(after, 4600); return; }
+      o.querySelector('.sc-tap').style.display = 'block';
+      const close = () => { ts.forEach(clearTimeout); o.remove(); after(); };
+      o.onclick = close; T(close, 4500);
+    };
+    o.insertAdjacentHTML('beforeend', '<div class="sc-tap" style="display:none">タップで閉じる</div>');
+    for (let i = 0; i < 5; i++) {
+      const pass = i < sp.reach;
+      const row = () => o.querySelector('#scr-' + i);
+      if (i < 4) {
+        const wait = 900 + i * 450;                       // 先に進むほど長く煽る
+        T(() => { row().classList.add('on'); row().querySelector('b').textContent = '審査中…'; beep(70, 0.25, 'sine', 0.16); }, t);
+        for (let h = 1; h <= i; h++) T(() => beep(70, 0.25, 'sine', 0.16), t + h * 420);   // 心音
+        T(() => {
+          const r = row();
+          if (pass) { r.classList.add('ok'); r.querySelector('b').textContent = '合格！'; [659, 880].forEach((f, k) => beep(f, 0.14, 'square', 0.08, k * 0.07)); if (i >= 2) shakeApp(i === 3); }
+          else {
+            r.classList.add('ng'); r.querySelector('b').textContent = '不合格';
+            beep(150, 0.6, 'sawtooth', 0.1);
+            big('選抜もれ…', 'lose');
+            o.querySelector('#sc-sub').textContent = i ? `${SPACE_STAGES[i - 1]}まで突破した！ 次の猫生でリベンジ` : '書類で落ちた… 順位を上げると先まで進みやすい';
+            finish(false);
+          }
+        }, t + wait);
+        if (!pass) return;
+        t += wait + 700;
+      } else {
+        // 打ち上げ：カウントダウン
+        T(() => { row().classList.add('on'); row().querySelector('b').textContent = '発射準備…'; big('最終カウントダウン', 'cd'); beep(110, 0.8, 'sawtooth', 0.12); }, t);
+        [3, 2, 1].forEach((n, k) => T(() => { big(String(n), 'num'); beep(440 + k * 110, 0.3, 'square', 0.11); shakeApp(k === 2); }, t + 1300 + k * 900));
+        T(() => {
+          if (pass) { row().classList.add('ok'); row().querySelector('b').textContent = '発射！！'; big('🚀 発射！！', 'win'); flashColor('rainbow'); T(() => finish(true), 900); }
+          else { row().classList.add('ng'); row().querySelector('b').textContent = '中止'; big('エンジントラブル…', 'lose'); o.querySelector('#sc-sub').textContent = 'あと一歩で宇宙だった…！！ 発射直前まで進んだ'; beep(120, 0.9, 'sawtooth', 0.12); finish(false); }
+        }, t + 1300 + 3 * 900 + 400);
+      }
+    }
+  }
+  function shakeApp(big) { const a = document.getElementById('app'); a.classList.remove('screen-shake', 'screen-shake-big'); void a.offsetWidth; a.classList.add(big ? 'screen-shake-big' : 'screen-shake'); }
   function astroFanfare() {
     const app = document.getElementById('app');
     const o = document.createElement('div'); o.className = 'astro-cutin';
@@ -2425,6 +2691,7 @@
 
   // --- Event Listeners ---
   document.getElementById('card-box').onclick = e => {
+    if (e.target.closest('a.lawref')) return;
     if (e.target.closest('#pg-inline') || e.target.closest('mark.mk')) return;
     if (String(window.getSelection() || '').trim()) return;     // 文字を選んでいるときは答えを出さない
     revealCard();
@@ -2465,7 +2732,7 @@
 
   document.getElementById('btn-deck').onclick = () => {
     document.getElementById('deck-count-info').textContent = `現在の登録カード数：${state.cards.length}枚`;
-    renderCardList(); renderBooks(); Sync.paint(); paintPagesInfo(); openModal('modal-deck');
+    renderCardList(); renderBooks(); Sync.paint(); paintPagesInfo(); paintLawsInfo(); openModal('modal-deck');
   };
   document.getElementById('btn-add-one').onclick = () => {
     const q = document.getElementById('in-q').value.trim();
@@ -2608,6 +2875,7 @@
     document.getElementById('set-pace-mode').value = s.pace.mode;
     document.getElementById('set-pace-cats').value = s.pace.cats;
     document.getElementById('set-pace-fixed').value = s.pace.fixed;
+    document.getElementById('set-fx').value = String(s.fxLevel ?? 2);
     rollDay();
     document.getElementById('pace-info').innerHTML =
       `今日の予定：約${state.stats.planToday}回（済み ${state.stats.doneToday || 0}回）→ 次の猫は <b>${computePerAge()}枚で1歳</b><br>今の猫：${state.life.perAge || 1}枚で1歳（生まれた時に決まり、一生変わりません）`;
@@ -2636,6 +2904,7 @@
       cats: Math.max(1, Math.min(20, Number(document.getElementById('set-pace-cats').value) || 3)),
       fixed: Math.max(1, Math.min(50, Number(document.getElementById('set-pace-fixed').value) || 3))
     };
+    state.settings.fxLevel = Number(document.getElementById('set-fx').value);
     state.meta.settingsAt = Date.now();
     saveState();
     document.getElementById('modal-fsrs').classList.remove('open');
@@ -2645,7 +2914,12 @@
   document.querySelectorAll('[data-demo]').forEach(b => {
     b.onclick = () => {
       const mode = b.dataset.demo;
-      if (mode === 'astro') { document.getElementById('modal-demo').classList.remove('open'); astroFanfare(); return; }
+      if (mode === 'astro' || mode === 'astro-x') {
+        document.getElementById('modal-demo').classList.remove('open');
+        const r = Math.random();
+        spaceChance(mode === 'astro' ? { reach: 5, color: r < 0.3 ? 4 : r < 0.7 ? 3 : 2 } : { reach: r < 0.4 ? 4 : r < 0.7 ? 3 : 2, color: r < 0.4 ? 3 : 2 }, () => {});
+        return;
+      }
       if (mode === 'boss3' || mode === 'boss7') {
         document.getElementById('modal-demo').classList.remove('open');
         const age = mode === 'boss3' ? 3 : 7, per = state.life.perAge || 1;
@@ -3193,6 +3467,7 @@
       meta.fileId = (await r.json()).id; put();
     }
     function applyMerged(m) {
+      migrateLife(m);
       const lifeChanged = JSON.stringify(m.life) !== JSON.stringify(state.life);
       if (lifeChanged) { cancelDisplay(); undoStack.length = 0; }
       const curId = currentCard ? String(currentCard.id) : null;
@@ -3328,10 +3603,12 @@
     return out;
   }
   async function zipData(file, en) {
-    if (en.method !== 0) throw new Error('圧縮されたzipは読めません（make_pages.pyで作ってください）');
+    if (en.method !== 0 && !(en.method === 8 && window.DecompressionStream)) throw new Error('この形の圧縮zipは読めません');
     const h = new DataView(await file.slice(en.off, en.off + 30).arrayBuffer());
     const s = en.off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
-    return file.slice(s, s + en.size).arrayBuffer();
+    const raw = file.slice(s, s + en.size);
+    if (en.method === 0) return raw.arrayBuffer();
+    return new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
   }
   async function importPagesZip(file) {
     const ents = await zipEntries(file);
@@ -3447,11 +3724,209 @@
   document.getElementById('pgi-big').onclick = () => openPages(pgiWhich || (isRevealed ? 'a' : 'q'));
   document.getElementById('pgi-close').onclick = () => { pgInline = false; try { localStorage.setItem('cat_anki_pginline', ''); } catch (_) {} renderInline(); };
 
+  // =================== v3.0 条文（e-Gov法令XML） ===================
+  // 法律は別のIndexedDB（cat_life_laws / law）に「法律名」で保存。同期・バックアップには入れない（端末ごとに取り込む）。
+  const LAW_DEFS = [
+    ['日本国憲法', '321CONSTITUTION', ['日本国憲法', '憲法']], ['民法', '129AC0000000089', ['民法']], ['刑法', '140AC0000000045', ['刑法']],
+    ['商法', '132AC0000000048', ['商法']], ['会社法', '417AC0000000086', ['会社法']], ['手形法', '107AC0000000020', ['手形法']], ['小切手法', '108AC0000000057', ['小切手法']],
+    ['民事訴訟法', '408AC0000000109', ['民事訴訟法', '民訴法']], ['刑事訴訟法', '323AC0000000131', ['刑事訴訟法', '刑訴法']],
+    ['行政手続法', '405AC0000000088', ['行政手続法', '行手法']], ['行政不服審査法', '426AC0000000068', ['行政不服審査法', '行審法']],
+    ['行政事件訴訟法', '337AC0000000139', ['行政事件訴訟法', '行訴法']], ['国家賠償法', '322AC0000000125', ['国家賠償法', '国賠法']],
+    ['地方自治法', '322AC0000000067', ['地方自治法', '自治法']], ['国会法', '322AC0000000079', ['国会法']], ['内閣法', '322AC0000000005', ['内閣法']],
+    ['裁判所法', '322AC0000000059', ['裁判所法']], ['公職選挙法', '325AC0000000100', ['公職選挙法', '公選法']]
+  ].map(([name, id, ab]) => ({ name, id, ab }));
+  const LDB = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const rq = indexedDB.open('cat_life_laws', 1);
+      rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains('law')) rq.result.createObjectStore('law'); };
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    }).catch(e => { dbp = null; throw e; }));
+    const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction('law', mode), r = fn(t.objectStore('law'));
+      t.oncomplete = () => res(r && 'result' in r ? r.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('abort'));
+    }));
+    return { all: () => tx('readonly', st => st.getAll()), put: v => tx('readwrite', st => st.put(v, v.name)), del: k => tx('readwrite', st => st.delete(k)) };
+  })();
+  const LAWS = new Map();                 // 法律名 → { name, id, arts, order }
+  let ABBR = new Map(), LAW_RE = null;
+  function buildLawRe() {
+    ABBR = new Map();
+    LAW_DEFS.forEach(d => d.ab.forEach(a => ABBR.set(a, d.name)));
+    LAWS.forEach(l => { if (!ABBR.has(l.name)) ABBR.set(l.name, l.name); });
+    const names = [...ABBR.keys(), '同法', '本法'].sort((a, b) => b.length - a.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const N = '[0-9０-９]+|[一二三四五六七八九十百千〇]+';
+    LAW_RE = new RegExp(`(${names.join('|')})?(第?)(${N})条((?:の(?:${N}))*)(?:第?(${N})項)?(?:第?(${N})号)?`, 'g');
+  }
+  buildLawRe();
+  function kn(x) {
+    x = String(x).replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0));
+    if (/^\d+$/.test(x)) return Number(x);
+    const D = { '〇': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 }, U = { '十': 10, '百': 100, '千': 1000 };
+    let tot = 0, cur = 0;
+    for (const ch of x) { if (ch in D) cur = D[ch]; else if (ch in U) { tot += (cur || 1) * U[ch]; cur = 0; } }
+    return tot + cur;
+  }
+  function defaultLaw(c) {
+    if (!c || !c.src) return null;
+    const r = pmap().get(c.src.b + ':' + c.src.p); if (!r) return null;
+    const t = (r.bk.subject || '') + (r.bk.title || '');
+    if (/民訴|民事訴訟/.test(t)) return '民事訴訟法';
+    if (/刑訴|刑事訴訟/.test(t)) return '刑事訴訟法';
+    if (/憲法/.test(t)) return '日本国憲法';
+    if (/商法|会社法/.test(t)) return '会社法';
+    if (/民法/.test(t)) return '民法';
+    if (/刑法/.test(t)) return '刑法';
+    return null;
+  }
+  // 文の中の「民法792条」「同法3条2項」「192条の2」などを、タップできるリンクにする
+  function lawLinkify(text, ctx) {
+    let out = '', pos = 0, m;
+    LAW_RE.lastIndex = 0;
+    while ((m = LAW_RE.exec(text))) {
+      const [all, nm, , num, br, kou] = m;
+      if (!nm && /[法令則約例]$/.test(text.slice(0, m.index))) continue;   // 知らない法律（借地借家法10条など）はリンクしない
+      let law;
+      if (nm === '同法') law = ctx.last || ctx.def;
+      else if (nm === '本法') law = ctx.def;
+      else if (nm) law = ABBR.get(nm);
+      else law = ctx.def || ctx.last;
+      if (nm && nm !== '同法' && nm !== '本法') ctx.last = law;
+      const key = [kn(num), ...(br ? br.split('の').filter(Boolean).map(kn) : [])].join('-');
+      out += esc(text.slice(pos, m.index)) + `<a class="lawref" data-l="${esc(law || '')}" data-a="${key}" data-k="${kou ? kn(kou) : ''}">${esc(all)}</a>`;
+      pos = m.index + all.length;
+    }
+    return out + esc(text.slice(pos));
+  }
+  // e-Govの法令XMLを、条ごとの文に直す
+  function parseLawXml(xml) {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const law = doc.getElementsByTagName('Law')[0]; if (!law) throw new Error('法令XMLではありません');
+    const T = el => el ? el.textContent.replace(/\s+/g, '') : '';
+    const name = T(law.getElementsByTagName('LawTitle')[0]);
+    const main = law.getElementsByTagName('MainProvision')[0] || law;
+    const arts = {}, order = [];
+    const kids = (el, re) => [...el.children].filter(x => re.test(x.tagName));
+    const items = (el, lv, out) => kids(el, /^(Item|Subitem\d+)$/).forEach(it => {
+      const tt = kids(it, /Title$/)[0], se = kids(it, /Sentence$/)[0];
+      const cols = se ? kids(se, /^Column$/) : [];
+      out.push({ lv, t: `${T(tt)}　${cols.length ? cols.map(T).join('　') : T(se)}` });
+      items(it, lv + 1, out);
+    });
+    [...main.getElementsByTagName('Article')].forEach(a => {
+      const key = String(a.getAttribute('Num') || '').replace(/_/g, '-'); if (!key) return;
+      const ps = kids(a, /^Paragraph$/).map((p, i) => {
+        const lines = [];
+        const pn = T(kids(p, /^ParagraphNum$/)[0]);
+        lines.push({ lv: 0, t: (pn ? pn + '　' : '') + T(kids(p, /^ParagraphSentence$/)[0]) });
+        items(p, 1, lines);
+        kids(p, /^TableStruct$/).forEach(tb => lines.push({ lv: 1, t: T(tb) }));
+        return { n: Number(p.getAttribute('Num')) || i + 1, lines };
+      });
+      if (!arts[key]) order.push(key);
+      arts[key] = { c: T(kids(a, /^ArticleCaption$/)[0]), ti: T(kids(a, /^ArticleTitle$/)[0]), ps };
+    });
+    if (!order.length) throw new Error('条文が見つかりません');
+    const def = LAW_DEFS.find(d => d.name === name);
+    return { name, id: def ? def.id : '', arts, order, at: Date.now() };
+  }
+  async function saveLaw(l) { await LDB.put(l); LAWS.set(l.name, l); }
+  async function loadLaws() {
+    try { (await LDB.all()).forEach(l => LAWS.set(l.name, l)); } catch (_) {}
+    buildLawRe(); paintLawsInfo();
+    try { if (currentCard) paintCardText(); } catch (_) {}
+  }
+  function paintLawsInfo() {
+    const el = document.getElementById('laws-info'); if (!el) return;
+    el.innerHTML = LAWS.size ? [...LAWS.values()].map(l => `${esc(l.name)}（${l.order.length}条）<button class="btn-sub" data-lawdel="${esc(l.name)}" style="padding:1px 6px;font-size:11px;">消す</button>`).join('　') : 'まだ条文はありません';
+  }
+  document.getElementById('laws-info').onclick = async e => {
+    const b = e.target.closest('[data-lawdel]'); if (!b) return;
+    if (!confirm(`${b.dataset.lawdel}の条文を、この端末から消しますか？`)) return;
+    await LDB.del(b.dataset.lawdel); LAWS.delete(b.dataset.lawdel); buildLawRe(); paintLawsInfo();
+  };
+  async function fetchLawXml(d) {
+    const tries = [`https://elaws.e-gov.go.jp/api/1/lawdata/${d.id}`, `https://laws.e-gov.go.jp/api/2/law_data/${d.id}?law_full_text_format=xml`];
+    let last = null;
+    for (const u of tries) {
+      try {
+        const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const t = await r.text();
+        if (t.trim().startsWith('{')) { const j = JSON.parse(t); const f = j.law_full_text; if (typeof f === 'string' && f.includes('<Law')) return f; throw new Error('形が違います'); }
+        if (t.includes('<Law')) return t;
+        throw new Error('条文がありません');
+      } catch (e) { last = e; }
+    }
+    throw last;
+  }
+  document.getElementById('btn-law-fetch').onclick = async () => {
+    if (!navigator.onLine) { toast('オフラインです'); return; }
+    const ok = [], ng = [];
+    for (const d of LAW_DEFS) {
+      toast(`⚖️ ${d.name}を取り込み中…（${ok.length + ng.length + 1}/${LAW_DEFS.length}）`);
+      try { await saveLaw(parseLawXml(await fetchLawXml(d))); ok.push(d.name); }
+      catch (e) { ng.push(d.name); if (!ok.length && ng.length >= 2) break; }    // 最初から2つ失敗＝ブラウザから取れない
+    }
+    buildLawRe(); paintLawsInfo(); try { if (currentCard) paintCardText(); } catch (_) {}
+    toast(ok.length ? `⚖️ ${ok.length}法を取り込みました${ng.length ? `（取れなかった：${ng.join('・')}）` : ''}`
+      : '⚠️ e-Govから自動で取れませんでした。e-GovでXMLをダウンロードして「ファイルを選択」から読み込んでください');
+  };
+  document.getElementById('in-laws').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    const msgs = [];
+    for (const f of files) {
+      try {
+        const xmls = [];
+        if (/\.zip$/i.test(f.name)) {
+          for (const en of (await zipEntries(f)).filter(x => /\.xml$/i.test(x.name))) xmls.push(new TextDecoder().decode(await zipData(f, en)));
+        } else xmls.push(await f.text());
+        for (const x of xmls) { const l = parseLawXml(x); await saveLaw(l); msgs.push(`${l.name}（${l.order.length}条）`); }
+      } catch (err) { msgs.push(`${f.name}：読めませんでした（${err.message || err}）`); }
+    }
+    buildLawRe(); paintLawsInfo(); try { if (currentCard) paintCardText(); } catch (_) {}
+    toast('⚖️ ' + msgs.join('、'));
+  };
+  // 条文のポップアップ
+  let LP = null;
+  function findArt(l, key) {
+    if (l.arts[key]) return key;
+    const n = Number(key.split('-')[0]);
+    return l.order.find(k => k.includes(':') && (([a, b]) => n >= a && n <= b)(k.split(':').map(Number))) || null;
+  }
+  function openLaw(lawName, key, kou) {
+    const pop = document.getElementById('law-pop'), body = document.getElementById('lp-body'), tt = document.getElementById('lp-tt');
+    pop.classList.add('open');
+    const label = key.replace(/-/g, 'の') + '条';
+    if (!lawName) {
+      const hits = [...LAWS.values()].filter(l => findArt(l, key));
+      tt.textContent = `⚖️ ${label}`; LP = null;
+      body.innerHTML = hits.length ? `どの法律の${label}ですか？<div class="lp-pick">${hits.map(l => `<button class="btn-sub" data-lp="${esc(l.name)}">${esc(l.name)}</button>`).join('')}</div>`
+        : '条文データがありません。📚の「⚖️ 条文」から取り込んでください。';
+      body.querySelectorAll('[data-lp]').forEach(b => b.onclick = () => openLaw(b.dataset.lp, key, kou));
+      return;
+    }
+    const l = LAWS.get(lawName);
+    if (!l) { LP = null; tt.textContent = `⚖️ ${lawName} ${label}`; body.innerHTML = `${esc(lawName)}の条文がまだありません。📚の「⚖️ 条文」から取り込んでください。`; return; }
+    const k = findArt(l, key);
+    if (!k) { LP = null; tt.textContent = `⚖️ ${lawName} ${label}`; body.innerHTML = 'この条は見つかりませんでした（削除された条や、附則の条かもしれません）'; return; }
+    LP = { l, k, kou };
+    const a = l.arts[k];
+    tt.textContent = `⚖️ ${l.name} ${a.ti || label}`;
+    body.innerHTML = (a.c ? `<div class="lp-cap">${esc(a.c)}</div>` : '') + a.ps.map(p => `<div class="lp-p ${kou && p.n === kou ? 'hit' : ''}">${p.lines.map((x, i) => `<div class="lp-l ${x.lv === 1 ? 'it' : x.lv >= 2 ? 'it2' : ''}">${i === 0 && p === a.ps[0] ? `<b>${esc(a.ti)}</b>　` : ''}${esc(i === 0 && p === a.ps[0] ? x.t.replace(/^　/, '') : x.t)}</div>`).join('')}</div>`).join('');
+    body.scrollTop = 0;
+    const hit = body.querySelector('.lp-p.hit'); if (hit) setTimeout(() => hit.scrollIntoView({ block: 'center' }), 30);
+  }
+  const lpMove = d => { if (!LP) return; const i = LP.l.order.indexOf(LP.k) + d; const k = LP.l.order[i]; if (k) openLaw(LP.l.name, k, 0); };
+  document.getElementById('lp-prev').onclick = () => lpMove(-1);
+  document.getElementById('lp-next').onclick = () => lpMove(1);
+  document.getElementById('lp-close').onclick = () => document.getElementById('law-pop').classList.remove('open');
+
   // =================== v2.4 蛍光ペン（問題文・解説） ===================
   // 問題集のカードは「本のID:問題ID」ごと、手入力カードはカードごとに保存。同じ問題の肢カードでは、問題文のマークを共有する。
   const markKey = c => c ? (c.src ? 'b:' + c.src.b + ':' + c.src.p : 'c:' + c.id) : null;
   const MK_CLASS = { y: 'mk-y', g: 'mk-g', b: 'mk-b', p: 'mk-p' };
-  function markedHtml(text, list, f) {
+  function markedHtml(text, list, f, lctx) {
+    const lk = lctx ? (t => lawLinkify(t, lctx)) : esc;
     const rs = [];
     list.forEach((m, i) => {
       if (m.f !== f || !m.t) return;
@@ -3462,16 +3937,17 @@
     let out = '', pos = 0;
     rs.forEach(r => {
       if (r.s < pos) return;                 // 重なりは先のマークを優先
-      out += esc(text.slice(pos, r.s)) + `<mark class="mk ${MK_CLASS[r.c] || 'mk-y'}" data-mi="${r.i}">${esc(text.slice(r.s, r.e))}</mark>`;
+      out += lk(text.slice(pos, r.s)) + `<mark class="mk ${MK_CLASS[r.c] || 'mk-y'}" data-mi="${r.i}">${lk(text.slice(r.s, r.e))}</mark>`;
       pos = r.e;
     });
-    return out + esc(text.slice(pos));
+    return out + lk(text.slice(pos));
   }
   function paintCardText() {
     const c = currentCard; if (!c) return;
     const k = markKey(c), list = ((state.marks || {})[k] || {}).list || [];
-    document.getElementById('card-q').innerHTML = markedHtml(cq(c), list, 'q');
-    document.getElementById('card-a').innerHTML = markedHtml(ca(c), list, 'a');
+    const def = defaultLaw(c);
+    document.getElementById('card-q').innerHTML = markedHtml(cq(c), list, 'q', { def, last: null });
+    document.getElementById('card-a').innerHTML = markedHtml(ca(c), list, 'a', { def, last: null });
   }
   let mkSel = null, mkDel = null;
   const mkBar = document.getElementById('mk-bar');
@@ -3513,6 +3989,12 @@
     marksChanged(k, list); mkShow(null);
   });
   document.getElementById('card-box').addEventListener('click', e => {
+    const a = e.target.closest('a.lawref'); if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    openLaw(a.dataset.l, a.dataset.a, Number(a.dataset.k) || 0);
+  }, true);
+  document.getElementById('card-box').addEventListener('click', e => {
+    if (e.target.closest('a.lawref')) return;
     const m = e.target.closest('mark.mk'); if (!m || !currentCard) return;
     if (String(window.getSelection() || '').trim()) return;
     e.stopPropagation();
@@ -3561,6 +4043,7 @@
     eb.after(pb);
   })();
   loadPageIndex();
+  loadLaws();
   paintTagBtn();
   drawCat(0); requestAnimationFrame(walkLoop);
   if (BOOT_NOTE === 'migrated') setTimeout(() => toast('📦 データをIndexedDBに移しました。保存容量の上限が大きくなりました'), 600);
@@ -3574,6 +4057,7 @@
 })();
 </script>
 <style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
+<div id="law-pop"><div class="lp-bar"><span class="lp-tt" id="lp-tt">⚖️ 条文</span><button class="pg-tab" id="lp-prev">◀</button><button class="pg-tab" id="lp-next">▶</button><button class="close-btn" id="lp-close">✕</button></div><div class="lp-body" id="lp-body"></div></div>
 <div id="mk-bar">
   <button class="mk-c" data-mk="y" style="background:#fde047">🖍</button>
   <button class="mk-c" data-mk="g" style="background:#86efac">🖍</button>
