@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v3.0</title>
+<title>猫人生スロット ANKI v3.1</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -483,7 +483,9 @@
   .rv-btns button { flex: 1; margin: 0; }
   .btn-ok { background: #16a34a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; cursor: pointer; }
   /* --- v1.9 同期 --- */
-  #btn-cloud { background: none; border: 1px solid #293650; color: #cbd5e1; border-radius: 6px; font-size: 10px; padding: 1px 5px; cursor: pointer; margin-left: auto; margin-right: 4px; }
+  #save-st { font-size: 10px; margin-left: auto; margin-right: 4px; color: #86efac; white-space: nowrap; }
+  #save-st[data-st="busy"], #save-st[data-st="pend"] { color: #fde68a; } #save-st[data-st="err"] { color: #fca5a5; }
+  #btn-cloud { background: none; border: 1px solid #293650; color: #cbd5e1; border-radius: 6px; font-size: 10px; padding: 1px 5px; cursor: pointer; margin-right: 4px; }
   #btn-cloud[data-st="need"] { border-color: #f59e0b; color: #fde68a; }
   #btn-cloud[data-st="dirty"] { border-color: #3b82f6; }
   #btn-cloud[data-st="ok"] { border-color: #166534; color: #86efac; }
@@ -820,7 +822,7 @@
       </div>
       <hr style="border-color:#1f2937;margin:12px 0;">
       <div class="form-row">
-        <label>バックアップ（全カード・学習履歴・設定・猫生・図鑑）</label>
+        <label>バックアップ（全カード・学習履歴・設定・猫生・図鑑・問題集）※紙面画像と条文は入りません（各端末で読み込み直し）</label>
         <div style="display:flex;gap:6px;"><button class="btn-sub" id="btn-export" style="flex:1">📤 書き出し</button><button class="btn-sub" id="btn-import-json" style="flex:1">📥 復元</button></div>
         <input type="file" id="in-json" accept=".json,application/json" style="display:none">
       </div>
@@ -950,6 +952,21 @@
   </div>
 </div>
 
+<style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
+<div id="law-pop"><div class="lp-bar"><span class="lp-tt" id="lp-tt">⚖️ 条文</span><button class="pg-tab" id="lp-prev">◀</button><button class="pg-tab" id="lp-next">▶</button><button class="close-btn" id="lp-close">✕</button></div><div class="lp-body" id="lp-body"></div></div>
+<div id="mk-bar">
+  <button class="mk-c" data-mk="y" style="background:#fde047">🖍</button>
+  <button class="mk-c" data-mk="g" style="background:#86efac">🖍</button>
+  <button class="mk-c" data-mk="b" style="background:#93c5fd">🖍</button>
+  <button class="mk-c" data-mk="p" style="background:#f9a8d4">🖍</button>
+  <button class="mk-del" id="mk-del">🗑 消す</button>
+  <button class="mk-x" id="mk-x">✕</button>
+</div>
+<div id="celebrate" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
+  <div style="font-size:20px;color:#fde68a;margin-bottom:14px;">🎉 今日の目標達成！</div>
+  <div id="celebrate-cats" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:95vw;"></div>
+  <div style="font-size:12px;color:#9ca3af;margin-top:16px;">タップで閉じる</div>
+</div>
 <script>
 (async () => {
   const STORAGE_KEY = 'cat_life_anki_fsrs_v1';
@@ -969,6 +986,7 @@
     { key: 'rainbow', label: '虹', min: 15, max: 20, base: 0.3  }
   ];
   const SETTING_WEIGHTS = [25, 30, 25, 13, 5, 2]; // 設定1〜6
+  const ZUKAN_MAX = 100;                            // v3.1 図鑑の上限（50→100。今までの記録はそのまま）
 
   // FSRS-5 default weights (w0..w18)
   const W = [
@@ -1058,8 +1076,11 @@
     };
   })();
   const withTimeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
-  let STORE = 'ls', BOOT_RAW = null, BOOT_NOTE = '';
-  let idbBusy = false, idbNext = null, restoring = false;
+  let STORE = 'ls', BOOT_RAW = null, BOOT_OBJ = null, BOOT_NOTE = '';
+  let BOOT_BOOKS = null, BOOT_BOOKS_ERR = [];      // v3.1 分けて保存した問題集（起動時に読む）
+  let BOOKS_SPLIT = false;                          // true＝問題集は main とは別のキー（book:<ID>）に保存
+  let restoring = false;
+  const BOOK_KEY = id => 'book:' + id;
   async function bootStorage() {
     let ls = null, lsAt = 0;
     try { ls = localStorage.getItem(STORAGE_KEY); lsAt = Number(localStorage.getItem(STORAGE_KEY + '_at')) || 0; } catch (_) {}
@@ -1068,7 +1089,7 @@
       STORE = 'idb';
       // 新しい方を使う（前回IndexedDBが使えずlocalStorageに保存した場合など）
       const useLs = ls && (!v || lsAt > (v.at || 0));
-      BOOT_RAW = useLs ? ls : v.raw;
+      BOOT_RAW = useLs ? ls : (v ? v.raw : null);      // v3.1 初回起動（v も ls もない）で落ちていたのを修正
       if (ls) {
         if (useLs) {
           const rec = { at: Date.now(), raw: ls };
@@ -1082,28 +1103,164 @@
     } catch (e) {
       STORE = 'ls'; BOOT_RAW = ls; BOOT_NOTE = 'fallback:' + (e && e.message || e);
     }
+    try { BOOT_OBJ = BOOT_RAW ? JSON.parse(BOOT_RAW) : null; } catch (_) { BOOT_OBJ = null; }
+    if (STORE === 'idb' && BOOT_OBJ && BOOT_OBJ.booksSplit) await loadSplitBooks();
     try { if (STORE === 'idb' && navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
   }
-  function queueIdb(rec) {
-    if (restoring) return;
-    idbNext = rec;
-    if (idbBusy) return;
-    idbBusy = true;
-    (async () => {
-      while (idbNext) {
-        const v = idbNext; idbNext = null;
-        try { await IDB.set('main', v); }
-        catch (e) {
-          if (!saveWarned) { saveWarned = true; toast('⚠️ 保存に失敗しました（端末の空き容量不足の可能性）。📤書き出しでバックアップを取ってください'); }
-        }
+  // 分けて保存した問題集を読む。読めない本は、移行前の控え（before_split）から取り戻す
+  async function loadSplitBooks() {
+    BOOT_BOOKS = []; BOOT_BOOKS_ERR = [];
+    let meta = null;
+    try { meta = await IDB.get('books_meta'); } catch (_) {}
+    if (!meta || !Array.isArray(meta.list)) { BOOT_BOOKS_ERR.push('目録（books_meta）がありません'); meta = { list: [] }; }
+    let backup;
+    const fromBackup = async id => {
+      if (backup === undefined) { try { const r = await IDB.get('before_split'); backup = r ? JSON.parse(r.raw).books || [] : null; } catch (_) { backup = null; } }
+      return backup && backup.find(b => b.id === id) || null;
+    };
+    for (const it of meta.list) {
+      let bk = null;
+      try { const r = await IDB.get(BOOK_KEY(it.id)); bk = r ? JSON.parse(r.raw) : null; } catch (_) { bk = null; }
+      if (!bk || bk.id !== it.id || !Array.isArray(bk.problems) || bk.problems.length !== it.n) {
+        const rb = await fromBackup(it.id);
+        BOOT_BOOKS_ERR.push(`${it.id}：${rb ? '控えから戻しました' : '読めませんでした'}`);
+        if (rb) { bk = rb; BOOT_BOOKS.repaired = true; } else if (!bk) continue;
       }
-      idbBusy = false;
-    })();
+      BOOT_BOOKS.push(bk);
+    }
   }
+
+  // v3.1 書き込みの順番待ち。キーごとに最新の内容だけを書く。完了は Promise で待てる
+  const WQ = { pend: new Map(), busy: false, err: false, idle: [] };
+  let saveWarned = false;
+  function idbPut(key, val) {                // val が undefined なら削除
+    if (restoring) return Promise.resolve();
+    WQ.pend.delete(key); WQ.pend.set(key, val);     // 後から来たものは後ろに並べ直す（目録は本の後に書く）
+    paintSaveSt();
+    const p = idbIdle();
+    if (!WQ.busy) runQueue();
+    return p;
+  }
+  function idbIdle() { return (!WQ.busy && !WQ.pend.size) ? Promise.resolve() : new Promise(r => WQ.idle.push(r)); }
+  async function runQueue() {
+    WQ.busy = true; paintSaveSt();
+    while (WQ.pend.size) {
+      const [k, v] = WQ.pend.entries().next().value; WQ.pend.delete(k);
+      try { await (v === undefined ? IDB.del(k) : IDB.set(k, v)); WQ.err = false; }
+      catch (e) {
+        WQ.err = true;
+        if (!saveWarned) { saveWarned = true; toast('⚠️ 保存に失敗しました（端末の空き容量不足の可能性）。📤書き出しでバックアップを取ってください'); }
+      }
+    }
+    WQ.busy = false; paintSaveSt();
+    const w = WQ.idle; WQ.idle = []; w.forEach(r => r());
+  }
+  function paintSaveSt() {
+    const el = document.getElementById('save-st'); if (!el) return;
+    const st = WQ.err ? 'err' : WQ.busy ? 'busy' : WQ.pend.size ? 'pend' : 'ok';
+    el.dataset.st = st;
+    el.textContent = { ok: '💾✓', busy: '💾…', pend: '💾●', err: '💾⚠️' }[st];
+    el.title = { ok: '端末に保存済み', busy: '保存中', pend: '未保存の変更あり（すぐ保存します）', err: '保存に失敗しました' }[st];
+  }
+  window.addEventListener('beforeunload', e => { if (WQ.busy || WQ.pend.size) { e.preventDefault(); e.returnValue = ''; } });
   await bootStorage();
+
+  // =================== v3.1 問題集を分けて保存する（移行・検証・本の保存） ===================
+  const bookRec = bk => ({ at: Date.now(), raw: JSON.stringify(bk) });
+  const booksMetaRec = books => ({ v: 1, at: Date.now(), list: books.map(b => ({ id: b.id, n: b.problems.length, rev: b.rev || b.importedAt || 0 })) });
+  // カード→問題の参照を数える（元の問題が見つからないカード＝orphan）
+  function refCheck(books, cards) {
+    const m = new Map(); books.forEach(b => m.set(b.id, new Set(b.problems.map(p => p.id))));
+    let ok = 0, orphan = 0;
+    cards.forEach(c => { if (!c.src) return; const ps = m.get(c.src.b); if (ps && ps.has(c.src.p)) ok++; else orphan++; });
+    return { ok, orphan };
+  }
+  // revlog に残っていない過去の集計（base）を一度だけ決める。以後の集計は base＋revlog で数え直せる
+  function ensureStatsBase(st) {
+    const lg = Array.isArray(st.revlog) ? st.revlog : [], s = st.stats;
+    if (s.base && typeof s.base === 'object') return;
+    const cnt = r => lg.filter(e => e[2] === r).length;
+    s.base = { total: Math.max(0, (s.totalReviews || 0) - lg.length), again: Math.max(0, (s.againCount || 0) - cnt(1)), hard: Math.max(0, (s.hardCount || 0) - cnt(2)) };
+  }
+  // 古い形（main の中に books）から新しい形へ。旧データは検証が全部通るまで消さない。何度やっても同じ結果になる
+  async function migrateBooks() {
+    const books = state.books || [];
+    const fullO = { ...state }; delete fullO.booksSplit;
+    const fullRaw = JSON.stringify(fullO);
+    let mainWritten = false;
+    try {
+      await IDB.set('before_split', { at: Date.now(), raw: fullRaw });
+      for (const bk of books) await IDB.set(BOOK_KEY(bk.id), bookRec(bk));
+      const metaRec = booksMetaRec(books);
+      await IDB.set('books_meta', metaRec);
+      // 読み直して確かめる：本の数・問題数・問題IDの並び・カードの参照
+      const mb = await IDB.get('books_meta');
+      if (!mb || JSON.stringify(mb.list.map(x => [x.id, x.n])) !== JSON.stringify(books.map(b => [b.id, b.problems.length]))) throw new Error('目録が一致しません');
+      const back = [];
+      for (const bk of books) {
+        const r = await IDB.get(BOOK_KEY(bk.id)); const x = r && JSON.parse(r.raw);
+        if (!x || x.id !== bk.id || x.problems.length !== bk.problems.length || x.problems.map(p => p.id).join('\n') !== bk.problems.map(p => p.id).join('\n')) throw new Error(`本「${bk.title}」が一致しません`);
+        back.push(x);
+      }
+      const r0 = refCheck(books, state.cards), r1 = refCheck(back, state.cards);
+      if (r0.ok !== r1.ok || r0.orphan !== r1.orphan) throw new Error('カードの参照が一致しません');
+      // ここまで通ったら、main を「問題集なし」に置き換える
+      const o = { ...state, booksSplit: 1 }; delete o.books;
+      const mainRaw = JSON.stringify(o);
+      await IDB.set('main', { at: Date.now(), raw: mainRaw }); mainWritten = true;
+      const m2 = await IDB.get('main');
+      if (!m2 || m2.raw !== mainRaw || JSON.parse(m2.raw).cards.length !== state.cards.length) throw new Error('進捗の書き込み確認に失敗');
+      // 使われていない古い本のキーを片づける（目録にない book:* だけ）
+      const live = new Set(books.map(b => BOOK_KEY(b.id)));
+      for (const k of await IDB.keys()) if (String(k).startsWith('book:') && !live.has(k)) await IDB.del(k);
+      const pc = books.reduce((a, b) => a + b.problems.length, 0);
+      await IDB.set('split_info', { at: Date.now(), verified: true, books: books.length, problems: pc, cards: state.cards.length, refs: r1, reloadOk: false });
+      BOOKS_SPLIT = true;
+      if (books.length) setTimeout(() => toast(`📦 問題集${books.length}冊（${pc.toLocaleString()}問）を別の場所に移しました。回答ごとの保存が軽くなります`), 900);
+    } catch (e) {
+      BOOKS_SPLIT = false;
+      if (mainWritten) { try { await IDB.set('main', { at: Date.now(), raw: fullRaw }); } catch (_) {} }   // 元の形に戻す
+      setTimeout(() => toast('⚠️ 問題集の移行を中止しました（' + (e.message || e) + '）。今までの形で保存を続けます'), 900);
+    }
+  }
+  // 移行のあとの点検：再読み込みが正しくできたか確かめ、7日たったら控えを消す
+  async function splitMaintenance() {
+    if (BOOT_BOOKS_ERR.length) {
+      setTimeout(() => toast('⚠️ 問題集の読み込みで問題がありました：' + BOOT_BOOKS_ERR.join('／')), 900);
+      if (BOOT_BOOKS && BOOT_BOOKS.repaired) { state.books.forEach(bk => idbPut(BOOK_KEY(bk.id), bookRec(bk))); idbPut('books_meta', booksMetaRec(state.books)); }
+      return;                                       // 問題があるときは控えを絶対に消さない
+    }
+    let info = null; try { info = await IDB.get('split_info'); } catch (_) { return; }
+    const refs = refCheck(state.books, state.cards);
+    let meta = null; try { meta = await IDB.get('books_meta'); } catch (_) {}
+    const metaOk = !!meta && JSON.stringify(meta.list.map(x => [x.id, x.n])) === JSON.stringify(state.books.map(b => [b.id, b.problems.length]));
+    if (!info) {                                    // 移行の最後（記録）だけ終わらずに閉じた場合
+      if (!metaOk) return;
+      info = { at: Date.now(), verified: true, books: state.books.length, problems: state.books.reduce((a, b) => a + b.problems.length, 0), cards: state.cards.length, refs, reloadOk: false };
+    }
+    if (info.verified && !info.reloadOk && metaOk && refs.orphan <= info.refs.orphan) { info.reloadOk = true; info.reloadAt = Date.now(); }
+    if (info.verified && info.reloadOk && metaOk && refs.orphan <= info.refs.orphan && Date.now() - info.at >= 7 * 86400000 && !info.cleaned) {
+      try { if (await IDB.get('before_split')) await IDB.del('before_split'); info.cleaned = Date.now(); } catch (_) {}
+    }
+    try { await IDB.set('split_info', info); } catch (_) {}
+  }
+  // 本1冊の保存・削除（分けて保存しているときは、その本と目録だけを書く）
+  function saveBookLocal(bk) {
+    if (!BOOKS_SPLIT) return saveState(true);
+    idbPut(BOOK_KEY(bk.id), bookRec(bk)); idbPut('books_meta', booksMetaRec(state.books));
+    return true;
+  }
+  function deleteBookLocal(id) {
+    if (!BOOKS_SPLIT) return saveState(true);
+    idbPut(BOOK_KEY(id), undefined); idbPut('books_meta', booksMetaRec(state.books));
+    return true;
+  }
+  function bookChanged(bk) { bk.rev = Date.now(); saveBookLocal(bk); if (Sync) Sync.bookDirty(bk.id); }
+  function bookRemoved(id) { deleteBookLocal(id); if (Sync) Sync.bookDirty(id); }
 
   // --- State ---
   let state = loadState();
+  if (STORE === 'idb') { if (BOOKS_SPLIT) await splitMaintenance(); else await migrateBooks(); }
   let currentCard = null;
   let isRevealed = false;
   let isSpinning = false;
@@ -1113,7 +1270,6 @@
   let undoStack = [];
   let lastRatedId = null;
   let lastSib = null;
-  let saveWarned = false;
   let Sync = null;            // v1.9 同期（後で作る）
   let shown = { stats: [0, 0, 0, 0, 0], age: 0, rush: false, spins: 0, yearGain: 0 }; // 画面に見せている猫の状態（演出が終わるまで確定値を隠す）
   function syncShown() {
@@ -1210,7 +1366,8 @@
     const raw = BOOT_RAW;
     if (!raw) return defaultState();
     try {
-      const s = JSON.parse(raw);
+      const s = BOOT_OBJ || JSON.parse(raw);
+      if (s.booksSplit && BOOT_BOOKS) { s.books = BOOT_BOOKS; BOOKS_SPLIT = true; }
       const d = defaultState();
       const m = {
         ...d, ...s,
@@ -1236,6 +1393,8 @@
       if (s.life) m.life.m28 = !!s.life.m28;          // 既定の新しい猫の印を引き継がない
       migrateLife(m);
       if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
+      ensureStatsBase(m);
+      delete m.booksSplit;
       return m;
     } catch (e) {
       const ck = 'corrupt_' + Date.now();
@@ -1248,8 +1407,10 @@
   function saveState(quiet) {
     try {
       state.v = 2;
-      const raw = JSON.stringify(state);
-      if (STORE === 'idb') queueIdb({ at: Date.now(), raw });
+      let raw;
+      if (BOOKS_SPLIT) { const o = { ...state, booksSplit: 1 }; delete o.books; raw = JSON.stringify(o); }
+      else { const o = { ...state }; delete o.booksSplit; raw = JSON.stringify(o); }
+      if (STORE === 'idb') idbPut('main', { at: Date.now(), raw });
       else { localStorage.setItem(STORAGE_KEY, raw); localStorage.setItem(STORAGE_KEY + '_at', String(Date.now())); }
       if (!quiet && Sync) Sync.markDirty();
       return true;
@@ -1669,11 +1830,13 @@
   const RANK_PCT = [1, 5, 15, 35, 60, 80, 95], RANK_LET = 'SABCDEFG';
   function letterByCut(v, cut) { for (let k = 0; k < cut.length; k++) if (v >= cut[k]) return RANK_LET[k]; return 'G'; }
   function letterByRank(rankNum) { const p = rankNum / 41000 * 100; for (let k = 0; k < RANK_PCT.length; k++) if (p <= RANK_PCT[k]) return RANK_LET[k]; return 'G'; }
-  function buildRankTable(per = 1) {
+  // v3.1 順位表は「少しずつ作れる」形にした（Worker でも、画面を止めない分割計算でも、同じ乱数の順で同じ結果になる）
+  function rankBuilder(per) {
     const rng = mulberry32(20261211 + (per - 1) * 7919), N = 41000;
     const tables = Array.from({ length: 13 }, () => new Int32Array(N));
     const slots = Array.from({ length: 13 }, () => Array.from({ length: 5 }, () => new Int32Array(N)));
-    for (let n = 0; n < N; n++) {
+    let n = 0;
+    function one(n) {
       let r = rng() * 100, acc = 0, setting = 1;
       for (let i = 0; i < 6; i++) { acc += SETTING_WEIGHTS[i]; if (r < acc) { setting = i + 1; break; } }
       let rush = false, total = 0;
@@ -1703,9 +1866,59 @@
         for (let i = 0; i < 5; i++) slots[age][i][n] = st[i];
       }
     }
-    tables.forEach(t => t.sort());
-    const cut = slots.map((a, age) => age ? a.map(t => { t.sort(); return RANK_PCT.map(p => t[N - Math.ceil(N * p / 100)]); }) : null);
-    return { tot: tables, cut };
+    return {
+      step(k) { const end = Math.min(N, n + k); for (; n < end; n++) one(n); return n >= N; },
+      finish() {
+        tables.forEach(t => t.sort());
+        const cut = slots.map((a, age) => age ? a.map(t => { t.sort(); return RANK_PCT.map(p => t[N - Math.ceil(N * p / 100)]); }) : null);
+        return { tot: tables, cut };
+      }
+    };
+  }
+  function buildRankTable(per = 1) { const b = rankBuilder(per); b.step(41000); return b.finish(); }
+  // 順位表を用意する：①端末のキャッシュ → ②Web Worker → ③画面を止めない分割計算
+  const RANK_VER = 'v3';                     // 順位・ランクの計算を変えたら上げる（古いキャッシュは使わない）
+  const RANK_JOBS = {};
+  const rankOk = r => r && Array.isArray(r.tot) && r.tot.length === 13 && r.tot[12] && r.tot[12].length === 41000 && Array.isArray(r.cut) && r.cut[12] && r.cut[12].length === 5;
+  function rankViaWorker(per) {
+    return new Promise((res, rej) => {
+      let w, url;
+      try {
+        const src = `const SETTING_WEIGHTS=${JSON.stringify(SETTING_WEIGHTS)};const TIERS=${JSON.stringify(TIERS)};const BOSS=${JSON.stringify(BOSS)};` +
+          `const EXP=${JSON.stringify(EXP)};const RANK_PCT=${JSON.stringify(RANK_PCT)};const state=null;\n${mulberry32}\n${rollTierForSlot}\n${bossFight}\n${rankBuilder}\n` +
+          `self.onmessage=e=>{const b=rankBuilder(e.data);b.step(41000);const r=b.finish();postMessage(r);};`;
+        url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        w = new Worker(url);
+      } catch (e) { if (url) URL.revokeObjectURL(url); rej(e); return; }
+      const end = () => { try { w.terminate(); } catch (_) {} URL.revokeObjectURL(url); };
+      const to = setTimeout(() => { end(); rej(new Error('timeout')); }, 60000);
+      w.onmessage = e => { clearTimeout(to); end(); rankOk(e.data) ? res(e.data) : rej(new Error('bad')); };
+      w.onerror = e => { clearTimeout(to); end(); e.preventDefault && e.preventDefault(); rej(new Error('worker error')); };
+      w.postMessage(per);
+    });
+  }
+  function rankChunked(per) {
+    return new Promise(res => {
+      const b = rankBuilder(per);
+      const tick = () => { if (b.step(300)) res(b.finish()); else setTimeout(tick, 0); };
+      setTimeout(tick, 0);
+    });
+  }
+  function ensureRank(per) {
+    if (RANK_CACHE[per]) return Promise.resolve(RANK_CACHE[per]);
+    if (RANK_JOBS[per]) return RANK_JOBS[per];
+    return RANK_JOBS[per] = (async () => {
+      const key = `rank_${RANK_VER}_${per}`;
+      let r = null;
+      if (STORE === 'idb') { try { const c = await IDB.get(key); if (c && rankOk(c.r)) r = c.r; } catch (_) {} }
+      if (!r) {
+        try { r = await rankViaWorker(per); } catch (_) { r = await rankChunked(per); }
+        if (STORE === 'idb') IDB.set(key, { at: Date.now(), r }).catch(() => {});
+      }
+      if (!RANK_CACHE[per]) RANK_CACHE[per] = r;
+      delete RANK_JOBS[per];
+      return RANK_CACHE[per];
+    })();
   }
   function statLetter(i, v, age) {
     if (!age) return '';
@@ -1727,10 +1940,10 @@
     while (lo < hi) { const m = (lo + hi) >> 1; if (t[m] <= total) lo = m + 1; else hi = m; }
     return Math.min(41000, t.length - lo + 1).toLocaleString();
   }
-  let rankPending = false;
   function scheduleRank() {
-    if (rankPending) return; rankPending = true;
-    setTimeout(() => { rankTableFor(state.life.perAge || 1); rankPending = false; updateLifeHeader(); }, 80);
+    const per = state.life.perAge || 1;
+    if (RANK_JOBS[per]) return;
+    ensureRank(per).then(() => { try { updateLifeHeader(); } catch (_) {} });
   }
   function erf(x) {
     const sign = x >= 0 ? 1 : -1;
@@ -1852,10 +2065,11 @@
     const sl = life.stats.map((v, i) => statLetter(i, v, 12));
     life.result = { title, frame, total, rank: rankNum, astro, letter, sl, space: { reach, color } };
     state.zukan.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: Date.now(),
       num: life.num, title, total, rank: rankNum, setting: life.setting, frame, letter,
       date: new Date().toLocaleDateString('ja-JP')
     });
-    if (state.zukan.length > 50) state.zukan.pop();
+    while (state.zukan.length > ZUKAN_MAX) state.zukan.pop();
   }
 
   function applyPlan(plan) {
@@ -2536,7 +2750,7 @@
     document.getElementById('result-body').innerHTML = `
       <div class="res-card ${r.frame}">
         <div style="font-size:12px;color:#9ca3af;">第${life.num}回目の猫生 完了</div>
-        <div class="res-title">${r.title}</div>
+        <div class="res-title">${esc(r.title)}</div>
         <div class="res-catrank">猫ランク ${rkHtml(r.letter || letterByRank(r.rank))}</div>
         <div class="res-rank">総合 ${r.total} ／ 41,000匹中 ${r.rank.toLocaleString()}位</div>
         <div class="res-setting">素質：設定 ${life.setting}</div>
@@ -2544,7 +2758,7 @@
           ${STATS_DEF.map((s, i) => `<div>${s.name}<b>${life.stats[i]}</b>${rkHtml((r.sl && r.sl[i]) || statLetter(i, life.stats[i], 12))}</div>`).join('')}
         </div>
         <div style="text-align:left;margin:0 0 12px;"><div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:2px;">🐾 猫生ハイライト</div>
-          ${(life.events || []).slice().sort((x, y) => tierIdx(y.k) - tierIdx(x.k) || y.v - x.v).slice(0, 3).map(e => `<div class="hl ev-${e.k}">${e.a}歳 ${e.t}</div>`).join('') || '<div class="hl">（記録なし）</div>'}</div>
+          ${(life.events || []).slice().sort((x, y) => tierIdx(y.k) - tierIdx(x.k) || y.v - x.v).slice(0, 3).map(e => `<div class="hl ev-${esc(e.k)}">${esc(e.a)}歳 ${esc(e.t)}</div>`).join('') || '<div class="hl">（記録なし）</div>'}</div>
         <button class="btn-primary" id="btn-reincarnate">もう1回（第${life.num + 1}回目の猫生へ）</button>
       </div>`;
     document.getElementById('modal-result').classList.add('open');
@@ -2724,7 +2938,7 @@
       ? '<p style="color:var(--muted)">まだ転生履歴がありません。12歳まで育てて1周完了しましょう！</p>'
       : state.zukan.map(z => `
           <div style="padding:8px;border-bottom:1px solid #1f2937;display:flex;justify-content:space-between;">
-            <div><strong>#${z.num} ${rkHtml(z.letter || letterByRank(z.rank))} ${z.title}</strong><br><small style="color:#9ca3af">${z.date} / 設定${z.setting}</small></div>
+            <div><strong>#${esc(z.num)} ${rkHtml(z.letter || letterByRank(z.rank))} ${esc(z.title)}</strong><br><small style="color:#9ca3af">${esc(z.date)} / 設定${esc(z.setting)}</small></div>
             <div style="text-align:right;color:#fbbf24;font-weight:800;">総合 ${z.total}<br><small>${z.rank.toLocaleString()}位</small></div>
           </div>`).join('');
     openModal('modal-zukan');
@@ -2827,41 +3041,88 @@
     renderCardList();
   };
 
+  // v3.1 書き出し：進捗＋問題集（今までと同じ形なので、前のバージョンでも復元できる）。紙面画像と条文は入れない
   document.getElementById('btn-export').onclick = async () => {
+    await idbIdle();
     const corrupt = {};
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(STORAGE_KEY + '_corrupt_')) corrupt[k] = localStorage.getItem(k); } } catch (_) {}
     if (STORE === 'idb') {
       try { for (const k of await IDB.keys()) if (String(k).startsWith('corrupt_')) corrupt[k] = await IDB.get(k); } catch (_) {}
     }
-    const blob = new Blob([JSON.stringify({ ...state, _corrupt: corrupt })], { type: 'application/json' });
+    const o = { ...state, format: 'cat-anki-backup', backupVer: 3, exportedAt: new Date().toISOString(), _note: '紙面画像（PDF画像）と条文（e-Gov）は含まれません。各端末で読み込み直してください', _corrupt: corrupt };
+    delete o.booksSplit;
+    const blob = new Blob([JSON.stringify(o)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = `cat-anki-backup-${dayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
   document.getElementById('btn-import-json').onclick = () => document.getElementById('in-json').click();
+  // 復元の前の点検：カードIDの重複・FSRSの数値・問題集への参照
+  function checkBackup(s) {
+    const rep = { dup: 0, num: 0, orphan: 0, log: 0 };
+    const ver = c => Math.max(Number(c.lastReview) || 0, Number(c.mod) || 0);
+    const byId = new Map();
+    (s.cards || []).forEach(c => {
+      if (!c || c.id == null) { rep.num++; return; }
+      const k = String(c.id), ex = byId.get(k);
+      if (ex) { rep.dup++; if (ver(c) > ver(ex) || (ver(c) === ver(ex) && (c.reps || 0) > (ex.reps || 0))) byId.set(k, c); }
+      else byId.set(k, c);
+    });
+    const now = Date.now(), ST = ['new', 'learning', 'relearning', 'review'];
+    const cards = [...byId.values()].map(c0 => {
+      const c = { ...c0 }; let bad = false;
+      const fin = x => typeof x === 'number' && isFinite(x);
+      if (!ST.includes(c.state)) { c.state = c.reps ? 'review' : 'new'; bad = true; }
+      ['reps', 'lapses', 'step', 'lastReview'].forEach(f => { if (!fin(c[f]) || c[f] < 0) { c[f] = 0; bad = true; } });
+      if (!fin(c.due)) { c.due = now; bad = true; }
+      if (c.state !== 'new') {
+        if (!fin(c.s) || c.s <= 0 || c.s > 36500 * 10) { c.s = fin(c.s) && c.s > 0 ? Math.min(c.s, 365000) : 0.1; bad = true; }
+        if (!fin(c.d) || c.d < 1 || c.d > 10) { c.d = fin(c.d) ? Math.min(10, Math.max(1, c.d)) : 5; bad = true; }
+      } else {
+        if (!fin(c.s)) { c.s = 0; bad = true; } if (!fin(c.d)) { c.d = 0; bad = true; }
+      }
+      if (bad) rep.num++;
+      return c;
+    });
+    const r = refCheck(Array.isArray(s.books) ? s.books : [], cards); rep.orphan = r.orphan;
+    const log = (Array.isArray(s.revlog) ? s.revlog : []).filter(e => Array.isArray(e) && e.length >= 3 && typeof e[1] === 'number');
+    rep.log = (Array.isArray(s.revlog) ? s.revlog.length : 0) - log.length;
+    return { cards, revlog: log, rep };
+  }
   document.getElementById('in-json').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
+    e.target.value = '';
     f.text().then(async txt => {
       let s; try { s = JSON.parse(txt); } catch (_) { toast('JSONを読めませんでした'); return; }
-      if (!Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
-      if (!confirm(`カード${s.cards.length}枚・図鑑${(s.zukan || []).length}件で、現在のデータを上書きします。よろしいですか？`)) return;
-      delete s._corrupt;
+      if (s && s.format === 'cat-anki-sync' && s.state) s = { ...s.state, books: s.state.books || s.books };   // 同期ファイルも受け付ける
+      if (!s || !Array.isArray(s.cards)) { toast('このファイルはバックアップではありません'); return; }
+      const ck = checkBackup(s), r = ck.rep;
+      const issues = [r.dup && `カードIDの重複 ${r.dup}件（新しい方を残します）`, r.num && `数値がおかしいカード ${r.num}枚（直します）`,
+        r.log && `読めない復習ログ ${r.log}件（除きます）`, r.orphan && `元の問題が見つからないカード ${r.orphan}枚（そのまま残します）`].filter(Boolean);
+      if (!confirm(`カード${ck.cards.length}枚・問題集${(s.books || []).length}冊・図鑑${(s.zukan || []).length}件で、今のデータを上書きします。\n${issues.length ? '\n点検の結果：\n・' + issues.join('\n・') + '\n' : '\n点検の結果：問題なし\n'}\n（紙面画像と条文は、この端末のものがそのまま残ります）\nよろしいですか？`)) return;
+      s.cards = ck.cards; s.revlog = ck.revlog;
+      delete s._corrupt; delete s._note; delete s.format; delete s.backupVer; delete s.exportedAt; delete s.booksSplit;
       s.meta = { lifeAt: Date.now(), settingsAt: Date.now() };   // 同期のとき、復元した猫生・設定を優先
       try {
-        const prev = JSON.stringify(state), raw = JSON.stringify(s);
+        restoring = true;
+        await idbIdle();                                          // 書き込み中のものが終わってから
+        const prevO = { ...state }; delete prevO.booksSplit;
+        const prev = JSON.stringify(prevO), raw = JSON.stringify(s);
         if (STORE === 'idb') {
-          restoring = true;
-          while (idbBusy) await new Promise(r => setTimeout(r, 50));
           await IDB.set('before_restore', { at: Date.now(), raw: prev });
+          // 問題集は main に入れたまま書く。次の起動で、検証つきの移行が自動で走って分けて保存される
           await IDB.set('main', { at: Date.now(), raw });
+          const back = await IDB.get('main'); if (!back || back.raw !== raw) throw new Error('書き込み確認に失敗');
+          await IDB.del('split_info');
         } else {
           localStorage.setItem(STORAGE_KEY + '_before_restore', prev);
           localStorage.setItem(STORAGE_KEY, raw);
           localStorage.setItem(STORAGE_KEY + '_at', String(Date.now()));
         }
+        try { const sm = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); sm.files = {}; sm.dirtyBooks = {}; sm.dirtyAll = true; sm.restored = Date.now(); localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (_) {}
         location.reload();
-      } catch (_) { restoring = false; toast('復元に失敗しました（容量不足の可能性）'); }
+      } catch (err) { restoring = false; toast('復元に失敗しました（' + (err.message || '容量不足の可能性') + '）'); }
     });
   };
 
@@ -2948,16 +3209,21 @@
     return { n, v, iss, u: n - v, cards };
   }
   function storageInfo() {
-    let len = 0; try { len = JSON.stringify(state).length; } catch (_) {}
-    const mb = (len * 2 / 1048576).toFixed(1);
-    if (STORE !== 'idb') return `保存先：localStorage（IndexedDBが使えないため）｜データ 約${mb}MB（上限は約5MB。超えそうならバックアップを取ってください）`;
+    let len = 0, blen = 0;
+    try { len = JSON.stringify(progressOnly(state)).length; blen = state.books.reduce((a, bk) => a + JSON.stringify(bk).length, 0); } catch (_) {}
+    const mb = x => (x * 2 / 1048576).toFixed(1);
+    if (STORE !== 'idb') return `保存先：localStorage（IndexedDBが使えないため）｜データ 約${mb(len + blen)}MB（上限は約5MB。本番の問題集は入りきりません。📤書き出しでバックアップを取ってください）`;
     const el = document.getElementById('storage-info');
-    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => {
-      if (!e || !e.quota || !el) return;
-      const q = e.quota >= 1073741824 ? (e.quota / 1073741824).toFixed(1) + 'GB' : Math.round(e.quota / 1048576) + 'MB';
-      el.textContent = `保存先：IndexedDB｜データ 約${mb}MB／この端末で使える量 約${q}`;
+    const head = `保存先：IndexedDB｜進捗 約${mb(len)}MB・問題集 約${mb(blen)}MB（${BOOKS_SPLIT ? '別々に保存' : '進捗と同じ所に保存'}）`;
+    Promise.all([
+      navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(() => null) : null,
+      navigator.storage && navigator.storage.persisted ? navigator.storage.persisted().catch(() => null) : null
+    ]).then(([e, ps]) => {
+      if (!el) return;
+      const q = e && e.quota ? (e.quota >= 1073741824 ? (e.quota / 1073741824).toFixed(1) + 'GB' : Math.round(e.quota / 1048576) + 'MB') : '?';
+      el.textContent = `${head}｜この端末で使える量 約${q}｜永続化：${ps === true ? '✅ 許可（ブラウザが勝手に消さない）' : ps === false ? '⚠️ 未許可（容量が足りないとブラウザに消されることがあります。📤書き出しをこまめに）' : '不明'}`;
     }).catch(() => {});
-    return `保存先：IndexedDB｜データ 約${mb}MB（5MBの上限はなくなりました）`;
+    return head;
   }
   function renderBooks() {
     const el = document.getElementById('book-list');
@@ -3060,7 +3326,7 @@
       const k = bookCounts(bk);
       if (!confirm(`「${bk.title}」と、そこから作ったカード${k.cards}枚（学習履歴を含む）を削除します。よろしいですか？`)) return;
       state.cards = state.cards.filter(c => !(c.src && c.src.b === bk.id));
-      state.books = state.books.filter(x => x !== bk); PMAP = null; state.tomb.books[bk.id] = Date.now();
+      state.books = state.books.filter(x => x !== bk); PMAP = null; state.tomb.books[bk.id] = Date.now(); bookRemoved(bk.id);
       saveState(); renderBooks(); renderCardList(); renderCard();
     }
   };
@@ -3124,6 +3390,7 @@
     });
     const bk = { id, title: b.book.title || id, subject: b.book.subject || '', pdfFile: b.book.pdfFile || '', pdfPages: b.book.pdfPages || null, importedAt: Date.now(), problems };
     if (old) state.books[state.books.indexOf(old)] = bk; else state.books.push(bk);
+    bookChanged(bk);
     delete state.tomb.books[id];
     PMAP = null;
     if (!saveState()) { toast('⚠️ 容量不足で保存できませんでした。バックアップを取ってから不要なデータを減らしてください'); }
@@ -3186,7 +3453,7 @@
       if (!confirm(`自動チェックで問題が見つからなかった${clean}問をOKにして、カードにします。よろしいですか？\n（OCRの誤字が残っていることがあります。気づいたら学習中に✏️から直せます）`)) return;
       let made = 0; const idx = cardIndex();
       bk.problems.forEach(p => { if (!p.verified && !p.issues.length) { p.verified = true; p.editedAt = Date.now(); made += makeCardsFor(bk, p, idx); } });
-      afterCardsChanged(); renderReviewList();
+      afterCardsChanged(bk); renderReviewList();
       toast(`✅ ${clean}問をOKにして、カードを${made}枚作りました`);
     };
   }
@@ -3207,8 +3474,9 @@
     });
     return made;
   }
-  function afterCardsChanged() {
+  function afterCardsChanged(bk) {
     PMAP = null;
+    if (bk) bookChanged(bk);
     state.stats.planToday = estimatePlan();
     if (state.life.age === 0 && !state.life.spins && !state.life.done) { state.life.perAge = computePerAge(); syncShown(); updateLifeHeader(); }
     if (!saveState()) toast('⚠️ 容量不足で保存できませんでした');
@@ -3293,7 +3561,7 @@
     document.getElementById('rv-save').onclick = () => {
       collect(); p.issues = p.verified ? [] : validateProblem(p);
       if (p.verified) { const idx = cardIndex(); makeCardsFor(bk, p, idx); }
-      afterCardsChanged(); toast('保存しました'); renderEditor();
+      afterCardsChanged(bk); toast('保存しました'); renderEditor();
     };
     document.getElementById('rv-ok').onclick = () => {
       collect();
@@ -3302,7 +3570,7 @@
       const L0 = rvFiltered(); const k0 = L0.findIndex(x => x.id === p.id);
       p.verified = true; p.issues = []; p.editedAt = Date.now();
       const made = makeCardsFor(bk, p, cardIndex());
-      afterCardsChanged();
+      afterCardsChanged(bk);
       toast(`✅ No.${p.no} をOK（カード${made}枚作成）`);
       const L = rvFiltered();                          // 要確認から外れるので、元の位置の次を開く
       const n = L.find((x, j) => j >= k0 && x.id !== p.id) || L[L.length - 1];
@@ -3317,14 +3585,52 @@
   const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata';
   const SYNC_KEY = STORAGE_KEY + '_sync';
 
+  // --- v3.1 マージ用の部品 ---
+  const pNewer = (a, b) => (a.editedAt || 0) !== (b.editedAt || 0) ? (a.editedAt || 0) > (b.editedAt || 0) : (!!a.verified && !b.verified);
+  // 本1冊のマージ：問題ごとに、後で直した方（同じなら確認済みの方）
+  function mergeBook(A, B) {
+    const newer = (B.importedAt || 0) > (A.importedAt || 0) ? B : A;
+    const pm = new Map();
+    [...A.problems, ...B.problems].forEach(p => { const q = pm.get(p.id); if (!q || pNewer(p, q)) pm.set(p.id, p); });
+    const order = newer.problems.map(p => p.id);
+    pm.forEach((_, id) => { if (!order.includes(id)) order.push(id); });
+    return { ...newer, rev: Math.max(A.rev || 0, B.rev || 0), problems: order.map(id => pm.get(id)) };
+  }
+  const zkey = z => z.id || `${z.num}|${z.date}|${z.total}|${z.rank}`;
+  // 図鑑：両方を合わせて重複を除く（新しい記録は id・at つき。古い記録は 回・日付・総合・順位 で見分ける）
+  function mergeZukan(A, B) {
+    const seen = new Set(), out = [];
+    [...(A || []), ...(B || [])].forEach(z => { const k = zkey(z); if (!seen.has(k)) { seen.add(k); out.push(z); } });
+    const withAt = out.filter(z => z.at).sort((x, y) => y.at - x.at), old = out.filter(z => !z.at);
+    return [...withAt, ...old].slice(0, ZUKAN_MAX);
+  }
+  // 集計を、マージ済みの revlog から数え直す（revlog にない昔の分は base に入っている）
+  function recountStats(st, baseA, baseB) {
+    const b = { total: Math.max((baseA || {}).total || 0, (baseB || {}).total || 0), again: Math.max((baseA || {}).again || 0, (baseB || {}).again || 0), hard: Math.max((baseA || {}).hard || 0, (baseB || {}).hard || 0) };
+    const lg = st.revlog || [], t0 = dayStart(Date.now());
+    st.stats.base = b;
+    st.stats.totalReviews = b.total + lg.length;
+    st.stats.againCount = b.again + lg.filter(e => e[2] === 1).length;
+    st.stats.hardCount = b.hard + lg.filter(e => e[2] === 2).length;
+    const today = lg.filter(e => e[1] >= t0);
+    st.stats.doneToday = today.length;
+    st.stats.newToday = today.filter(e => e[3] === 'new').length;
+    st.stats.lastDay = todayStr();
+  }
+  // 進捗のマージ（問題集は別に同期する。R に books があれば＝古い形のときだけ、ここでも合わせる）
   function mergeStates(L, R) {
-    const M = JSON.parse(JSON.stringify(L));
+    const { books: LB, ...Lr } = L;
+    const M = JSON.parse(JSON.stringify(Lr));
+    M.books = LB || [];
     const lm = L.meta || {}, rm = R.meta || {};
     M.meta = { lifeAt: Math.max(lm.lifeAt || 0, rm.lifeAt || 0), settingsAt: Math.max(lm.settingsAt || 0, rm.settingsAt || 0) };
-    // 猫生・今日の集計・図鑑：最後に学習した側
-    if ((rm.lifeAt || 0) > (lm.lifeAt || 0)) {
-      M.life = R.life; M.stats = R.stats; M.zukan = R.zukan || []; M.lockedPlan = R.lockedPlan || null;
-    }
+    // 進行中の猫：最後に学習した側（同じ時刻なら、年齢・回転数が多い側）
+    const lifeScore = x => [(x.meta || {}).lifeAt || 0, (x.life || {}).num || 0, (x.life || {}).age || 0, (x.life || {}).spins || 0];
+    const ls = lifeScore(L), rs = lifeScore(R);
+    let useR = false; for (let i = 0; i < ls.length; i++) { if (rs[i] !== ls[i]) { useR = rs[i] > ls[i]; break; } }
+    if (useR && R.life) { M.life = R.life; M.lockedPlan = R.lockedPlan || null; M.stats = { ...M.stats, planToday: (R.stats || {}).planToday, celebratedDay: (R.stats || {}).celebratedDay }; }
+    // 図鑑：両方を合わせる
+    M.zukan = mergeZukan(L.zukan, R.zukan);
     // 設定：最後に変えた側
     if ((rm.settingsAt || 0) > (lm.settingsAt || 0)) M.settings = { ...M.settings, ...R.settings };
     // v2.2 計画：最後に変えた側
@@ -3333,26 +3639,15 @@
     M.marks = { ...(L.marks || {}) };
     Object.entries(R.marks || {}).forEach(([k, v]) => { if (!M.marks[k] || (v.at || 0) > (M.marks[k].at || 0)) M.marks[k] = v; });
     // 削除の記録
-    const tomb = { cards: {}, books: {} };
-    [L.tomb, R.tomb].forEach(t => {
-      if (!t) return;
-      ['cards', 'books'].forEach(k => Object.entries(t[k] || {}).forEach(([id, ts]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, ts); }));
-    });
-    M.tomb = tomb;
-    // 問題集：問題ごとに、後で直した方（同じなら確認済みの方）
-    const pNewer = (a, b) => (a.editedAt || 0) !== (b.editedAt || 0) ? (a.editedAt || 0) > (b.editedAt || 0) : (!!a.verified && !b.verified);
-    const bmap = new Map();
-    [...(L.books || []), ...(R.books || [])].forEach(b => {
-      const ex = bmap.get(b.id);
-      if (!ex) { bmap.set(b.id, b); return; }
-      const newer = (b.importedAt || 0) > (ex.importedAt || 0) ? b : ex;
-      const pm = new Map();
-      [...ex.problems, ...b.problems].forEach(p => { const q = pm.get(p.id); if (!q || pNewer(p, q)) pm.set(p.id, p); });
-      const order = newer.problems.map(p => p.id);
-      pm.forEach((_, id) => { if (!order.includes(id)) order.push(id); });
-      bmap.set(b.id, { ...newer, problems: order.map(id => pm.get(id)) });
-    });
-    M.books = [...bmap.values()].filter(b => !(tomb.books[b.id] && tomb.books[b.id] >= (b.importedAt || 0)));
+    M.tomb = mergeTomb(L.tomb, R.tomb);
+    const tomb = M.tomb;
+    // 古い形（progress.json に books が入っている）のときだけ、本もここで合わせる
+    if (Array.isArray(R.books) && R.books.length) {
+      const bmap = new Map(M.books.map(b => [b.id, b]));
+      R.books.forEach(b => { const ex = bmap.get(b.id); bmap.set(b.id, ex ? mergeBook(ex, b) : b); });
+      M.books = [...bmap.values()];
+    }
+    M.books = M.books.filter(b => !(tomb.books[b.id] && tomb.books[b.id] >= (b.importedAt || 0)));
     const liveBooks = new Set(M.books.map(b => b.id));
     // カード：最後に答えた（または編集した）方
     const ver = c => Math.max(c.lastReview || 0, c.mod || 0);
@@ -3365,7 +3660,8 @@
     M.cards = corder.map(k => cmap.get(k)).filter(c => {
       const t = tomb.cards[String(c.id)];
       if (t && t >= ver(c)) return false;
-      if (c.src && !liveBooks.has(c.src.b)) return false;
+      // 本が削除されたカードだけ消す（本をまだ受け取っていないだけのときは消さない）
+      if (c.src && !liveBooks.has(c.src.b) && tomb.books[c.src.b]) return false;
       return true;
     });
     // 手入力カード：同じ問題文は1枚にまとめる（端末ごとに作られたサンプルカードの重複など）
@@ -3380,19 +3676,40 @@
     const seen = new Set(), log = [];
     [...(L.revlog || []), ...(R.revlog || [])].forEach(e => { const k = e[0] + '|' + e[1]; if (!seen.has(k)) { seen.add(k); log.push(e); } });
     M.revlog = log.sort((a, b) => a[1] - b[1]);
+    // 集計：revlog から数え直す
+    recountStats(M, (L.stats || {}).base, (R.stats || {}).base);
     return M;
   }
+  function mergeTomb(A, B) {
+    const tomb = { cards: {}, books: {} };
+    [A, B].forEach(t => {
+      if (!t) return;
+      ['cards', 'books'].forEach(k => Object.entries(t[k] || {}).forEach(([id, ts]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, ts); }));
+    });
+    return tomb;
+  }
+  const progressOnly = st => { const o = { ...st }; delete o.books; delete o.booksSplit; return o; };
 
+  // =================== v3.1 Google Drive 同期 ===================
+  // Drive のアプリ専用フォルダに「progress.json（進捗）」と「book_<本ID>.json（本1冊ずつ）」を置く。
+  // 本のファイルは appProperties.bookId で本のIDと結びつける（タイトルを変えても関係が切れない）。
+  // 同期の順番：①ファイル一覧 → ②進捗を読む → ③本（変わったものだけ）→ ④進捗を合わせて保存。
+  // 書き込みの直前に Drive 側のリビジョンを確かめ、前に読んだときから変わっていたら、読み直して合わせてからやり直す。
   Sync = (() => {
     let meta = {};
     try { meta = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; } catch (_) { meta = {}; }
+    meta.files = meta.files || {}; meta.dirtyBooks = meta.dirtyBooks || {};
     const put = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(meta)); } catch (_) {} };
     let busy = false, again = false, timer = null, tokenClient = null, gen = 0, rated = 0, msg = '';
     const hasToken = () => !!meta.token && meta.exp > Date.now() + 60000;
     const fmt = t => t ? new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'まだ';
+    const DRIVE = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
+    const FF = 'id,name,headRevisionId,modifiedTime,appProperties';
+    const fver = f => (f && (f.headRevisionId || f.modifiedTime)) || '';
+    const bookName = id => 'book_' + String(id).replace(/[^\w.-]/g, '_') + '.json';
 
     function paint() {
-      const st = !meta.connected ? 'off' : busy ? 'busy' : !hasToken() ? 'need' : meta.dirty ? 'dirty' : 'ok';
+      const st = !meta.connected ? 'off' : busy ? 'busy' : !hasToken() ? 'need' : (meta.dirty || Object.keys(meta.dirtyBooks).length) ? 'dirty' : 'ok';
       const b = document.getElementById('btn-cloud');
       if (b) {
         b.dataset.st = st;
@@ -3400,9 +3717,10 @@
         b.title = { off: 'Google Drive同期：未接続（タップで接続）', busy: '同期中', need: 'ログインが切れました（タップで再接続）', dirty: '未同期の変更あり（タップで同期）', ok: '同期済み' }[st];
       }
       const el = document.getElementById('sync-info');
+      const nb = Object.keys(meta.dirtyBooks).length;
       if (el) el.innerHTML = !meta.connected
         ? '未接続。「Googleでログイン」を押すと、パソコンとiPhoneで同じデータを使えます。'
-        : `状態：${{ busy: '同期中…', need: '⚠️ ログインが切れています（もう一度ログインを押してください）', dirty: '未同期の変更あり', ok: '✅ 同期済み' }[st]}<br>最後に同期：${fmt(meta.lastSync)}${msg ? '<br><span style="color:#fca5a5">' + esc(msg) + '</span>' : ''}`;
+        : `状態：${{ busy: '同期中…', need: '⚠️ ログインが切れています（もう一度ログインを押してください）', dirty: '未同期の変更あり', ok: '✅ 同期済み' }[st]}${nb ? `（問題集 ${nb}冊が未送信）` : ''}<br>最後に同期：${fmt(meta.lastSync)}${msg ? '<br><span style="color:#fca5a5">' + esc(msg) + '</span>' : ''}`;
       const lb = document.getElementById('btn-sync-login');
       if (lb) lb.textContent = meta.connected ? (hasToken() ? '✅ ログイン中' : '🔑 再ログイン') : 'Googleでログイン';
     }
@@ -3430,7 +3748,7 @@
     function logout() {
       if (!confirm('Googleドライブとの同期をやめますか？（この端末のデータとDriveのデータは消えません）')) return;
       try { if (meta.token && window.google) google.accounts.oauth2.revoke(meta.token, () => {}); } catch (_) {}
-      meta = {}; put(); msg = ''; paint();
+      meta = { files: {}, dirtyBooks: {} }; put(); msg = ''; paint();
     }
     async function api(url, opt = {}) {
       const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + meta.token } });
@@ -3438,34 +3756,35 @@
       if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
       return r;
     }
-    async function findFile() {
-      if (meta.fileId) return meta.fileId;
-      const q = encodeURIComponent("name='progress.json' and trashed=false");
-      const r = await api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&fields=files(id)`);
-      const j = await r.json();
-      meta.fileId = j.files && j.files[0] ? j.files[0].id : null; put();
-      return meta.fileId;
+    async function listFiles() {
+      const q = encodeURIComponent('trashed=false');
+      const out = []; let pt = '';
+      do {
+        const j = await (await api(`${DRIVE}?spaces=appDataFolder&q=${q}&pageSize=200&fields=nextPageToken,files(${FF})${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`)).json();
+        out.push(...(j.files || [])); pt = j.nextPageToken;
+      } while (pt);
+      return out;
     }
-    async function download(id) {
-      try { return await (await api(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json(); }
-      catch (e) { if (e.status === 404) { meta.fileId = null; put(); return null; } throw e; }
+    async function getMeta(id) {
+      try { return await (await api(`${DRIVE}/${id}?fields=${FF}`)).json(); }
+      catch (e) { if (e.status === 404) return null; throw e; }
     }
-    async function upload(text) {
-      if (meta.fileId) {
-        try {
-          await api(`https://www.googleapis.com/upload/drive/v3/files/${meta.fileId}?uploadType=media`,
-            { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text });
-          return;
-        } catch (e) { if (e.status !== 404) throw e; meta.fileId = null; }
+    const download = async id => JSON.parse(await (await api(`${DRIVE}/${id}?alt=media`)).text());
+    // 書き込み：known＝前に読んだときの { id, ver }。Drive 側が変わっていたら CONFLICT
+    async function upload(name, props, text, known) {
+      if (known && known.id) {
+        const m = await getMeta(known.id);
+        if (m && fver(m) !== known.ver) { const e = new Error('CONFLICT'); e.conflict = true; throw e; }
+        if (m) return (await api(`${UP}/${known.id}?uploadType=media&fields=${FF}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text })).json();
       }
       const bd = 'catanki' + Date.now();
       const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-        JSON.stringify({ name: 'progress.json', parents: ['appDataFolder'] }) +
+        JSON.stringify({ name, parents: ['appDataFolder'], appProperties: props }) +
         `\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${bd}--`;
-      const r = await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',
-        { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body });
-      meta.fileId = (await r.json()).id; put();
+      return (await api(`${UP}?uploadType=multipart&fields=${FF}`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body })).json();
     }
+    async function remove(id) { try { await api(`${DRIVE}/${id}`, { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; } }
+
     function applyMerged(m) {
       migrateLife(m);
       const lifeChanged = JSON.stringify(m.life) !== JSON.stringify(state.life);
@@ -3483,6 +3802,75 @@
       paintTagBtn();
       if (lifeChanged && state.life.done) showResultModal();
     }
+    async function syncOnce() {
+      const files = await listFiles();
+      const progs = files.filter(f => f.name === 'progress.json').sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
+      const prog = progs[0] || null;
+      const bookFiles = new Map();
+      files.forEach(f => {
+        const id = f.appProperties && f.appProperties.bookId;
+        if (id == null || !/^book_/.test(f.name)) return;
+        const ex = bookFiles.get(id);
+        if (!ex || String(f.modifiedTime) > String(ex.modifiedTime)) bookFiles.set(id, f);
+      });
+      // ② 進捗を読む
+      let rp = null;
+      if (prog) rp = await download(prog.id);
+      const rs = rp && rp.state && Array.isArray(rp.state.cards) ? rp.state : null;
+      const progVer = fver(prog);
+      if (rp && (rp.schema || 1) < 2 && meta.sawSchema2) toast('⚠️ 古いバージョンのアプリが同期したようです。パソコンとiPhoneの両方を最新にしてください');
+      const tomb = mergeTomb(state.tomb, rs && rs.tomb);
+      const legacy = rs && Array.isArray(rs.books) ? rs.books : [];
+      // ③ 本：Drive 側が変わった本だけ読み、手元で変わった本だけ送る
+      const ids = new Set([...state.books.map(b => b.id), ...bookFiles.keys(), ...legacy.map(b => b.id)]);
+      let booksChanged = false;
+      for (const id of ids) {
+        const f = bookFiles.get(id), name = bookName(id);
+        const local = state.books.find(b => b.id === id) || null;
+        const known = meta.files[name];
+        let remote = null;
+        if (f && (!known || known.ver !== fver(f) || !local)) { const j = await download(f.id); remote = j && j.book ? j.book : null; }
+        if (f) meta.files[name] = { id: f.id, ver: fver(f) };
+        const leg = legacy.find(b => b.id === id) || null;
+        let merged = local;
+        [remote, leg].forEach(r => { if (r && Array.isArray(r.problems)) merged = merged ? mergeBook(merged, r) : r; });
+        if (!merged) continue;
+        if (tomb.books[id] && tomb.books[id] >= (merged.importedAt || 0)) {         // 削除された本
+          if (local) { state.books = state.books.filter(b => b.id !== id); deleteBookLocal(id); booksChanged = true; }
+          if (f) { await remove(f.id); delete meta.files[name]; }
+          delete meta.dirtyBooks[id]; put(); continue;
+        }
+        if (!local || JSON.stringify(merged) !== JSON.stringify(local)) {
+          if (local) state.books[state.books.indexOf(local)] = merged; else state.books.push(merged);
+          booksChanged = true; PMAP = null; saveBookLocal(merged);
+        }
+        const need = meta.dirtyAll || meta.dirtyBooks[id] || !f || (remote && JSON.stringify(merged) !== JSON.stringify(remote));
+        if (need) {
+          const res = await upload(name, { kind: 'book', bookId: String(id) }, JSON.stringify({ format: 'cat-anki-book-sync', schema: 2, savedAt: new Date().toISOString(), book: merged }), f ? meta.files[name] : null);
+          meta.files[name] = { id: res.id, ver: fver(res) };
+          delete meta.dirtyBooks[id];
+        }
+        put();
+      }
+      Object.keys(meta.dirtyBooks).forEach(id => { if (!ids.has(id) && !bookFiles.has(id)) delete meta.dirtyBooks[id]; });   // Driveにもない削除済みの本
+      meta.dirtyAll = false;
+      if (booksChanged) { PMAP = null; if (document.getElementById('modal-deck').classList.contains('open')) renderBooks(); }
+      // ④ 進捗を合わせて保存
+      const myGen = gen;
+      if (rs) {
+        const merged = mergeStates(state, { ...rs, books: [] });
+        if (JSON.stringify(progressOnly(merged)) !== JSON.stringify(progressOnly(state)) || booksChanged) applyMerged(merged);
+      } else if (booksChanged) applyMerged(mergeStates(state, { ...progressOnly(state), books: [] }));
+      const po = progressOnly(state);
+      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 2, savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
+      if (!rs || legacy.length || (rp.schema || 1) < 2 || JSON.stringify(po) !== JSON.stringify(progressOnly(rs))) {
+        const res = await upload('progress.json', { kind: 'progress' }, text, prog ? { id: prog.id, ver: progVer } : null);
+        meta.files['progress.json'] = { id: res.id, ver: fver(res) };
+      }
+      meta.sawSchema2 = true;
+      if (gen === myGen) meta.dirty = false;
+      meta.lastSync = Date.now(); put();
+    }
     async function sync(reason) {
       if (!meta.connected) return;
       if (busy) { again = true; return; }
@@ -3490,20 +3878,12 @@
       if (document.getElementById('modal-review').classList.contains('open')) { schedule(20000); return; } // 確認画面で編集中は待つ
       busy = true; msg = ''; paint();
       try {
-        const id = await findFile();
-        const remote = id ? await download(id) : null;
-        const rs = remote && remote.state && Array.isArray(remote.state.cards) ? remote.state : null;
-        if (rs) {
-          const merged = mergeStates(state, rs);
-          if (JSON.stringify(merged) !== JSON.stringify(state)) applyMerged(merged);
+        for (let n = 0; ; n++) {
+          try { await syncOnce(); break; }
+          catch (e) { if (e.conflict && n < 2) continue; throw e; }       // 他の端末が先に書いた：読み直して合わせる
         }
-        const myGen = gen;
-        const text = JSON.stringify({ format: 'cat-anki-sync', schema: 1, savedAt: new Date().toISOString(), state });
-        if (!rs || JSON.stringify(state) !== JSON.stringify(rs)) await upload(text);
-        if (gen === myGen) meta.dirty = false;
-        meta.lastSync = Date.now(); put();
       } catch (e) {
-        msg = e.auth ? '' : '同期に失敗しました（' + (e.message || e) + '）。あとで自動でやり直します';
+        msg = e.auth ? '' : e.conflict ? '他の端末と同時に同期したため、あとでやり直します' : '同期に失敗しました（' + (e.message || e) + '）。あとで自動でやり直します';
         if (!e.auth) schedule(60000);
       } finally {
         busy = false; paint();
@@ -3517,7 +3897,8 @@
       if (!meta.dirty) { meta.dirty = true; put(); paint(); }
       schedule(90000);                                    // 操作が止まって1分半たったら送る
     }
-    function flush(reason) { if (meta.connected && meta.dirty) sync(reason); }
+    function bookDirty(id) { meta.dirtyBooks[String(id)] = true; put(); markDirty(); }
+    function flush(reason) { if (meta.connected && (meta.dirty || Object.keys(meta.dirtyBooks).length)) sync(reason); }
     function ratedOne() { if (++rated % 15 === 0) flush('rated'); }  // 15枚ごとにも送る
     function boot() {
       paint();
@@ -3539,9 +3920,10 @@
       setInterval(paint, 60000);                          // ログイン期限の表示を更新
     }
     function tap() { if (!meta.connected || !hasToken()) login(); else sync('manual'); }
-    return { boot, login, logout, sync, flush, markDirty, ratedOne, tap, paint };
+    return { boot, login, logout, sync, flush, markDirty, bookDirty, ratedOne, tap, paint };
   })();
   window.__catAnkiMerge = mergeStates;   // 動作テスト用
+  window.__catAnkiSync = Sync;
 
   // =================== v2.3 紙面画像（問題・解説ページのAVIF） ===================
   // 画像は学習データとは別のIndexedDB（cat_life_pages / img）に、キー「本のID:PDFページ」で保存。同期・バックアップには入れない。
@@ -4020,6 +4402,8 @@
     const cb = document.createElement('button');
     cb.id = 'btn-cloud'; cb.onclick = () => Sync.tap();
     document.getElementById('ui-fsrs-stat').before(cb);
+    const sv = document.createElement('span'); sv.id = 'save-st';
+    cb.before(sv); paintSaveSt();
   })();
   (() => {
     const btn = document.createElement('button');
@@ -4056,20 +4440,5 @@
   if (state.life.done) showResultModal();         // 12歳完了後にリロードしても結果画面へ復帰
 })();
 </script>
-<style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
-<div id="law-pop"><div class="lp-bar"><span class="lp-tt" id="lp-tt">⚖️ 条文</span><button class="pg-tab" id="lp-prev">◀</button><button class="pg-tab" id="lp-next">▶</button><button class="close-btn" id="lp-close">✕</button></div><div class="lp-body" id="lp-body"></div></div>
-<div id="mk-bar">
-  <button class="mk-c" data-mk="y" style="background:#fde047">🖍</button>
-  <button class="mk-c" data-mk="g" style="background:#86efac">🖍</button>
-  <button class="mk-c" data-mk="b" style="background:#93c5fd">🖍</button>
-  <button class="mk-c" data-mk="p" style="background:#f9a8d4">🖍</button>
-  <button class="mk-del" id="mk-del">🗑 消す</button>
-  <button class="mk-x" id="mk-x">✕</button>
-</div>
-<div id="celebrate" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;flex-direction:column;padding:20px;">
-  <div style="font-size:20px;color:#fde68a;margin-bottom:14px;">🎉 今日の目標達成！</div>
-  <div id="celebrate-cats" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:95vw;"></div>
-  <div style="font-size:12px;color:#9ca3af;margin-top:16px;">タップで閉じる</div>
-</div>
 </body>
 </html>
