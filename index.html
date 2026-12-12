@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v3.5</title>
+<title>猫人生スロット ANKI v3.6</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -622,6 +622,9 @@
   .bdg { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 99px; line-height: 18px; }
   .bdg-red { background: rgba(239,68,68,.18); border: 1px solid #ef4444; color: #fecaca; }
   .bdg-warn { background: rgba(245,158,11,.16); border: 1px solid #f59e0b; color: #fde68a; }
+  .bdg-grad { background: rgba(168,85,247,.18); border: 1px solid #a855f7; color: #e9d5ff; }
+  #rate-btns { grid-template-columns: repeat(4, 1fr) 0.8fr; }
+  .r-grad { background: #7c3aed; }
   #modal-dash .modal { max-width: 620px; }
   .dash-h { font-weight: 800; font-size: 13px; color: #fde68a; margin: 12px 0 2px; }
   .dash-h:first-child { margin-top: 0; }
@@ -753,6 +756,7 @@
         <button class="rate-btn r-hard"  data-rate="2">難しい<span id="ivl-2">1d</span></button>
         <button class="rate-btn r-good"  data-rate="3">普通<span id="ivl-3">3d</span></button>
         <button class="rate-btn r-easy"  data-rate="4">簡単<span id="ivl-4">7d</span></button>
+        <button class="rate-btn r-grad" id="btn-grad" title="常識でわかる問題を卒業させる（5キー）">卒業<span id="ivl-g">1mo</span></button>
       </div>
     </div>
   </section>
@@ -1784,7 +1788,7 @@
     const byId = new Map();
     state.cards.forEach(c => {
       byId.set(String(c.id), c);
-      if (c.suspended) return;
+      if (c.suspended || c.grad === 2) return;      // v3.6 卒業したカードは出さない
       const s = qInfo(c).subj;
       if (c.state === 'new') nw[s].push(c);
       else if ((c.state === 'learning' || c.state === 'relearning') && c.lastReview >= t0) lrnToday.push(c);   // 今日の学習中：割り込み／残り
@@ -1924,7 +1928,7 @@
       } catch (e) { /* 起動直後など */ }
     }
     const end = nextDayStart();
-    const cs = state.cards.filter(c => !c.suspended && tagOk(c));
+    const cs = state.cards.filter(c => !c.suspended && c.grad !== 2 && tagOk(c));
     const due = cs.filter(c => c.state !== 'new' && c.due < end).length;
     const nw = cs.filter(c => c.state === 'new' && rateOk(c)).length;
     const capLeft = Math.max(0, capFor() - state.stats.newToday);
@@ -1959,7 +1963,7 @@
         `${P.cur ? P.cur.name + ' 残り' + P.cur.fresh.length : '📅 今日は完了'}｜復習${P.revLeft}・新規${P.newLeft}`;
       return planPick(P);
     }
-    const cards = state.cards.filter(c => !c.suspended && tagOk(c));
+    const cards = state.cards.filter(c => !c.suspended && c.grad !== 2 && tagOk(c));
     const dueCards = cards.filter(c => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due);
     const ord = state.settings.newOrder || 'book';
     const newCards = cards.filter(c => c.state === 'new' && rateOk(c));
@@ -3082,7 +3086,7 @@
       renderInline();
       celebrateIfDone();
       if (Sync) Sync.flush('done');
-      const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
+      const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended && c.grad !== 2).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
         : planOn() ? `🎉 今日の分（復習・新規）は完了！ おつかれさま${PLAN && PLAN.capToday === 0 ? '（日曜は復習だけの日）' : ''}`
         : `🎉 今日の分は完了！ 次の復習：${isFinite(nextDue) ? new Date(nextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '新規カードは明日の午前4時に補充'}`;
@@ -3109,6 +3113,7 @@
     const el = document.getElementById('card-badges'); if (!el) return;
     const b = [];
     if (c && c.rate != null && c.rate >= 70) b.push(`<span class="bdg bdg-red" title="正答率70%以上（絶対に落とさない）">🔴${esc(c.rate)}%</span>`);
+    if (c && c.grad === 1) b.push(`<span class="bdg bdg-grad" title="1か月前に卒業したカード。ここで「卒業」を押すと二度と出ません">🎓卒業チェック</span>`);
     if (c && (c.lapses || 0) >= 8) b.push(`<span class="bdg bdg-warn" title="8回以上忘れたカード">⚠️要見直し</span>`);
     el.innerHTML = b.join('');
     el.style.display = b.length ? 'flex' : 'none';
@@ -3139,6 +3144,7 @@
       const p = previewSchedule(currentCard, r);
       document.getElementById(`ivl-${r}`).textContent = p.label;
     });
+    document.getElementById('ivl-g').textContent = currentCard.grad === 1 ? 'おわり' : '1か月後';   // v3.6
   }
 
   // =================== v3.2 回答時間 ===================
@@ -3163,8 +3169,11 @@
   const capMs = x => Math.min(TIME_CAP, Math.max(0, Math.round(x)));
 
   // 評価＝カード更新・抽選確定・保存を1トランザクションで
-  function rateCard(rating) {
+  // v3.6 卒業：1回目→ちょうど30日後に1回だけ出す／そこでもう一度「卒業」→二度と出さない。卒業のチェックでふつうに答えたら、ふつうのFSRSに戻る
+  const GRAD_DAYS = 30;
+  function rateCard(rating, grad = false) {
     if (!currentCard || !isRevealed) return;
+    if (grad) rating = 4;                          // 記録上は「簡単」
     document.getElementById('app').classList.remove('reveal-wide');   // v3.4 演出の前にスロットを戻す
     const now = Date.now();
     clkTick();
@@ -3173,13 +3182,17 @@
     const cl = o => JSON.parse(JSON.stringify(o));
     const entry = { kind: 'rate', card: cl(currentCard), stats: cl(state.stats), life: cl(state.life), zukan: cl(state.zukan), plan: null, log: [currentCard.id, now] };
 
+    const gs = grad ? (currentCard.grad === 1 ? 2 : 1) : 0;
     state.revlog.push([currentCard.id, now, rating, currentCard.state,
-      currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1, thinkMs, totalMs]);
+      currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1, thinkMs, totalMs, ...(gs ? [gs] : [])]);   // 8つ目：卒業の印（1＝1回目・2＝最後）
     lastRatedId = currentCard.id; lastSib = sibKey(currentCard);
     if (currentCard.state === 'new') state.stats.newToday += 1;
     state.stats.doneToday = (state.stats.doneToday || 0) + 1;
     const res = previewSchedule(currentCard, rating, now);
     Object.assign(currentCard, res.card, { reps: currentCard.reps + 1, lastReview: now });
+    if (gs === 1) Object.assign(currentCard, { grad: 1, gradAt: now, state: 'review', step: 0, due: dayStart(now) + GRAD_DAYS * 86400000 });
+    else if (gs === 2) Object.assign(currentCard, { grad: 2, gradAt: now });
+    else if (currentCard.grad) { delete currentCard.grad; delete currentCard.gradAt; }
     state.stats.totalReviews += 1;
     if (rating === 1) state.stats.againCount += 1;
     if (rating === 2) state.stats.hardCount += 1;
@@ -3285,7 +3298,7 @@
     // これからの期日（今日入れたカードまで。新規を入れると、この先はもっと増えます）
     const fc = Array(31).fill(0);
     state.cards.forEach(c => {
-      if (c.suspended || c.state === 'new') return;
+      if (c.suspended || c.grad === 2 || c.state === 'new') return;
       const i = c.due <= now ? 0 : Math.round((dayStart(c.due) - t0) / DAY);
       if (i >= 0 && i <= 30) fc[i]++;
     });
@@ -3331,7 +3344,8 @@
       </div>
       <table><thead><tr><th>日</th><th>復習（予測）</th><th>新規の上限</th></tr></thead><tbody>${fcRows}</tbody></table>
       <div class="dash-note">予測は、今までに入れたカードの分だけです。これから新規を入れると、その分の復習が上乗せされます。<br>
-      ⚠️要見直し（8回以上忘れた）カード：${state.cards.filter(c => !c.suspended && (c.lapses || 0) >= 8).length}枚／⏸休止中：${state.cards.filter(c => c.suspended).length}枚</div>`;
+      🎓卒業：${state.cards.filter(c => c.grad === 2).length}枚（1か月後チェック待ち ${state.cards.filter(c => c.grad === 1).length}枚）<br>
+      ⚠️要見直し（8回以上忘れた）カード：${state.cards.filter(c => !c.suspended && c.grad !== 2 && (c.lapses || 0) >= 8).length}枚／⏸休止中：${state.cards.filter(c => c.suspended).length}枚</div>`;
   }
 
   // --- Event Listeners ---
@@ -3342,9 +3356,10 @@
     revealCard();
   };
   document.getElementById('btn-show').onclick = revealCard;
-  document.querySelectorAll('.rate-btn').forEach(btn => {
+  document.querySelectorAll('.rate-btn[data-rate]').forEach(btn => {
     btn.onclick = () => rateCard(Number(btn.dataset.rate));
   });
+  document.getElementById('btn-grad').onclick = () => rateCard(4, true);
   window.addEventListener('keydown', e => {
     if (document.querySelector('.modal-bg.open')) return;
     if (e.key === 'Escape' && document.getElementById('disp-pop').classList.contains('open')) { document.getElementById('disp-pop').classList.remove('open'); return; }
@@ -3360,6 +3375,7 @@
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.code === 'Space') { e.preventDefault(); revealCard(); }
     if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) rateCard(Number(e.key));
+    if (isRevealed && e.key === '5') rateCard(4, true);
     if (e.key === 'z' || e.key === 'Z') undo();
   });
 
@@ -3466,7 +3482,8 @@
     document.getElementById('card-list').innerHTML = hits.slice(0, 50).map(c => `
       <div style="display:flex;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2937;">
         <div style="flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${c.suspended ? 'opacity:.45;' : ''}">${esc(listTitle(c))}<br>
-          <small style="color:#9ca3af">${lab[c.state] || c.state}${c.suspended ? '・保留中' : ''}${c.lapses >= 8 ? '・⚠️要見直し' : ''}</small></div>
+          <small style="color:#9ca3af">${lab[c.state] || c.state}${c.suspended ? '・保留中' : ''}${c.grad === 2 ? '・🎓卒業' : c.grad === 1 ? '・🎓1か月後チェック待ち' : ''}${c.lapses >= 8 ? '・⚠️要見直し' : ''}</small></div>
+        ${c.grad ? `<button class="btn-sub" data-act="ungrad" data-id="${c.id}" title="卒業をやめて、ふつうに出す">🎓↩️</button>` : ''}
         <button class="btn-sub" data-act="edit" data-id="${c.id}">✏️</button>
         <button class="btn-sub" data-act="sus" data-id="${c.id}">${c.suspended ? '▶️' : '⏸'}</button>
         <button class="btn-sub" data-act="del" data-id="${c.id}">🗑</button>
@@ -3479,6 +3496,7 @@
     const c = state.cards[i];
     if (b.dataset.act === 'edit') editCard(c);
     if (b.dataset.act === 'sus') { c.suspended = !c.suspended; c.mod = Date.now(); saveState(); }
+    if (b.dataset.act === 'ungrad') { if (c.grad === 2) c.due = Date.now(); delete c.grad; delete c.gradAt; c.mod = Date.now(); saveState(); }   // v3.6 卒業をやめる（期日は今日）
     if (b.dataset.act === 'del') { if (!confirm('このカードを削除しますか？')) return; state.cards.splice(i, 1); state.tomb.cards[String(c.id)] = Date.now(); saveState(); }
     if (currentCard && (currentCard.id === c.id)) renderCard();
     renderCardList();
@@ -3699,7 +3717,7 @@
     const f = state.settings.tagFilter, tree = new Map();
     const cnt = new Map();
     state.cards.forEach(c => {
-      if (!c.src || c.suspended) return;
+      if (!c.src || c.suspended || c.grad === 2) return;
       const r = pmap().get(c.src.b + ':' + c.src.p); if (!r || !hasTag(r.p.tags)) return;
       const k = tagKey(r.p.tags); cnt.set(k, (cnt.get(k) || 0) + 1);
     });
@@ -4337,7 +4355,7 @@
         if (JSON.stringify(progressOnly(merged)) !== JSON.stringify(progressOnly(state)) || booksChanged) applyMerged(merged);
       } else if (booksChanged) applyMerged(mergeStates(state, { ...progressOnly(state), books: [] }));
       const po = progressOnly(state);
-      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 3, app: 'v3.5', savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
+      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 3, app: 'v3.6', savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
       if (!rs || legacy.length || (rp.schema || 1) < 3 || JSON.stringify(po) !== JSON.stringify(progressOnly(rs))) {
         const res = await upload('progress.json', { kind: 'progress' }, text, prog ? { id: prog.id, ver: progVer } : null);
         meta.files['progress.json'] = { id: res.id, ver: fver(res) };
