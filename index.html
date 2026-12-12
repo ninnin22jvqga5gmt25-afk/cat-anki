@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v3.1</title>
+<title>猫人生スロット ANKI v3.4</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -163,6 +163,7 @@
     display: none; white-space: pre-wrap;
   }
   .card-box.revealed .card-divider, .card-box.revealed .card-a { display: block; }
+  #card-warn { margin: 0 0 8px; text-align: left; }
   .tap-hint { font-size: 11px; color: var(--muted); text-align: center; margin-top: 8px; }
   .card-box.revealed .tap-hint { display: none; }
 
@@ -512,6 +513,8 @@
   #btn-plan.done { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; }
   #btn-plan:active { transform: scale(0.95); }
   @media (max-width: 400px) { #btn-plan { font-size: 12px; padding: 4px 8px; max-width: 120px; } }
+  /* v3.2 📈が増えたので、狭い画面ではヘッダーを少し詰める */
+  @media (max-width: 560px) { header { padding: 6px 6px; } .h-left { gap: 4px; min-width: 0; } .h-btns { gap: 2px; flex-shrink: 0; } .icon-btn { width: 23px; } #btn-plan { max-width: 100px; padding: 4px 6px; } .badge-total { padding: 2px 6px !important; } }
   .pl-day { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
   .pl-day b { font-size: 16px; }
   .pl-step { display: flex; align-items: center; gap: 6px; padding: 7px 6px; border-bottom: 1px solid #1f2937; }
@@ -586,6 +589,43 @@
   .pfx-pushres.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 10px rgba(255,0,110,.9)); }
   .reach-banner.sp { font-size: 34px; }
   .reach-banner.sc-c4 { background: var(--c-rainbow); -webkit-background-clip: text; color: transparent; }
+  /* --- v3.4 読みやすさ（文字サイズ・行間・「。」改行・判定の見出し・回答時の拡大） --- */
+  :root { --card-fs: 15px; --card-lh: 1.75; }
+  .card-q { font-size: calc(var(--card-fs) + 1px); line-height: var(--card-lh); }
+  .card-a { font-size: var(--card-fs); line-height: var(--card-lh); }
+  .card-box.book-card .card-q, .card-box.book-card .card-a { font-size: var(--card-fs); }
+  .card-box.book-card .card-a { color: #e5e7eb; }
+  .sbr { display: block; height: .35em; }
+  .jdg { display: inline-block; font-weight: 800; padding: 0 8px; border-radius: 6px; line-height: 1.6; }
+  .jdg-o { color: #86efac; background: rgba(34,197,94,.14); border: 1px solid #166534; }
+  .jdg-x { color: #fca5a5; background: rgba(239,68,68,.14); border: 1px solid #7f1d1d; }
+  .jdg-v { color: #fde68a; background: rgba(245,158,11,.14); border: 1px solid #92400e; }
+  #app.reveal-wide #slot-area { flex: 0 0 0px; padding: 0; border-bottom: 0; }
+  #disp-pop { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 540px; z-index: 80; display: none; flex-direction: column;
+    background: #0f172a; border: 1px solid #475569; border-bottom: none; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.7); padding: 8px 12px 14px; }
+  #disp-pop.open { display: flex; }
+  .dp-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .dp-row > span:first-child { width: 86px; flex-shrink: 0; white-space: nowrap; }
+  .dp-row .pg-tab { padding: 5px 10px; }
+  .dp-row label { display: flex; align-items: center; gap: 4px; color: #e5e7eb; font-size: 12px; }
+  .dp-row input { width: auto; }
+  /* --- v3.2 バッジ・ダッシュボード --- */
+  #card-badges { display: none; justify-content: flex-end; gap: 4px; margin-bottom: 4px; flex-shrink: 0; }
+  .bdg { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 99px; line-height: 18px; }
+  .bdg-red { background: rgba(239,68,68,.18); border: 1px solid #ef4444; color: #fecaca; }
+  .bdg-warn { background: rgba(245,158,11,.16); border: 1px solid #f59e0b; color: #fde68a; }
+  #modal-dash .modal { max-width: 620px; }
+  .dash-h { font-weight: 800; font-size: 13px; color: #fde68a; margin: 12px 0 2px; }
+  .dash-h:first-child { margin-top: 0; }
+  .dash-note { font-size: 11px; color: var(--muted); }
+  #modal-dash td, #modal-dash th { text-align: right; white-space: nowrap; }
+  #modal-dash td:first-child, #modal-dash th:first-child { text-align: left; }
+  .dash-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+  .dash-kpi div { background: #0d1322; border: 1px solid #26324d; border-radius: 8px; padding: 6px; font-size: 11px; color: var(--muted); }
+  .dash-kpi b { display: block; font-size: 17px; color: #fff; }
+  .dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .dow-row label { text-align: center; margin: 0 !important; }
+  .dow-row input { text-align: center; padding: 6px 2px !important; }
   /* --- v2.9 宇宙飛行士 選抜試験 --- */
   .cs-space { font-size: 10px; color: #7dd3fc; margin-left: 4px; font-weight: 800; }
   .space-ch { position: absolute; inset: 0; z-index: 57; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; overflow: hidden;
@@ -648,6 +688,7 @@
       <span class="badge-total" id="ui-total">総合 0</span>
     </div>
     <div class="h-btns">
+      <button class="icon-btn" id="btn-dash" title="学習の負荷（回答数・時間・正解率・これからの復習）">📈</button>
       <button class="icon-btn" id="btn-probs" title="確率表">📊</button>
       <button class="icon-btn" id="btn-zukan" title="図鑑">🏆</button>
       <button class="icon-btn" id="btn-deck" title="デッキ管理">📚</button>
@@ -690,8 +731,10 @@
       <span class="fsrs-pill" id="ui-fsrs-stat">S:- D:- R:-%</span>
     </div>
     <div class="card-box" id="card-box">
+      <div id="card-badges"></div>
       <div class="card-q" id="card-q">読み込み中...</div>
       <div class="card-divider"></div>
+      <div id="card-warn" class="rv-warn" style="display:none;cursor:pointer;"></div>
       <div class="card-a" id="card-a"></div>
       <div class="tap-hint">タップ または Space で解答を表示</div>
     </div>
@@ -847,8 +890,8 @@
         <div class="warn-box" id="ret-warn">⚠️ 0.95以上に上げると復習間隔が極端に短くなり、復習量が急増します（97%未満推奨）。</div>
       </div>
       <div class="form-row">
-        <label>1日の新規カード上限（New cards/day）</label>
-        <input type="number" id="set-newcap" min="1" max="500">
+        <label>1日の新規カード上限（曜日ごと・0なら復習だけの日。学習日は午前4時で区切ります）</label>
+        <div class="dow-row"><label>日<input type="number" class="set-dow" data-dow="0" min="0" max="500"></label><label>月<input type="number" class="set-dow" data-dow="1" min="0" max="500"></label><label>火<input type="number" class="set-dow" data-dow="2" min="0" max="500"></label><label>水<input type="number" class="set-dow" data-dow="3" min="0" max="500"></label><label>木<input type="number" class="set-dow" data-dow="4" min="0" max="500"></label><label>金<input type="number" class="set-dow" data-dow="5" min="0" max="500"></label><label>土<input type="number" class="set-dow" data-dow="6" min="0" max="500"></label></div>
       </div>
       <div class="form-row">
         <label>学習ステップ（分・カンマ区切り）</label>
@@ -904,6 +947,14 @@
   </div>
 </div>
 
+<!-- Modal: Dashboard (v3.2) -->
+<div class="modal-bg" id="modal-dash">
+  <div class="modal">
+    <div class="modal-h"><span>📈 学習の負荷</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b" id="dash-body"></div>
+  </div>
+</div>
+
 <!-- Modal: Plan (v2.2) -->
 <div class="modal-bg" id="modal-plan">
   <div class="modal">
@@ -954,6 +1005,7 @@
 
 <style>@keyframes cpop{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.18) rotate(6deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}.cpop{animation:cpop .6s ease-out both;display:flex;flex-direction:column;align-items:center;gap:4px}</style>
 <div id="law-pop"><div class="lp-bar"><span class="lp-tt" id="lp-tt">⚖️ 条文</span><button class="pg-tab" id="lp-prev">◀</button><button class="pg-tab" id="lp-next">▶</button><button class="close-btn" id="lp-close">✕</button></div><div class="lp-body" id="lp-body"></div></div>
+<div id="disp-pop"><div class="lp-bar" style="padding:0 0 6px;"><span class="lp-tt">Aa 表示（この端末だけ）</span><button class="close-btn" id="dp-close">✕</button></div><div id="dp-body"></div></div>
 <div id="mk-bar">
   <button class="mk-c" data-mk="y" style="background:#fde047">🖍</button>
   <button class="mk-c" data-mk="g" style="background:#86efac">🖍</button>
@@ -986,6 +1038,17 @@
     { key: 'rainbow', label: '虹', min: 15, max: 20, base: 0.3  }
   ];
   const SETTING_WEIGHTS = [25, 30, 25, 13, 5, 2]; // 設定1〜6
+  const COAT_COUNT = 15;                            // v3.4 新しく生まれる猫の柄（0〜14。15「白・オッドアイ」は今いる猫のためだけに残す）
+  // v3.4 目の色（柄とは別にくじ）。オッドアイは1.5%で左右ちがう色
+  const EYES = ['#e8b62c', '#f5dc4a', '#a8d65a', '#5fb85a', '#4aa3ff', '#e07b2a'];
+  const EYE_NAMES = ['金', '黄', '黄緑', '緑', '青', '銅'];
+  const ODD_EYE_RATE = 0.015;
+  function rollEye() {
+    const a = Math.floor(Math.random() * EYES.length);
+    if (Math.random() >= ODD_EYE_RATE) return a;
+    let b = Math.floor(Math.random() * (EYES.length - 1)); if (b >= a) b++;
+    return [a, b];                                   // [左目, 右目]
+  }
   const ZUKAN_MAX = 100;                            // v3.1 図鑑の上限（50→100。今までの記録はそのまま）
 
   // FSRS-5 default weights (w0..w18)
@@ -1258,9 +1321,83 @@
   function bookChanged(bk) { bk.rev = Date.now(); saveBookLocal(bk); if (Sync) Sync.bookDirty(bk.id); }
   function bookRemoved(id) { deleteBookLocal(id); if (Sync) Sync.bookDirty(id); }
 
+  // =================== v3.3 全猫ログ（上限なし。iPadの可視化アプリ用） ===================
+  // main とは別に保存（IndexedDB の cats_log ／ 使えない端末は localStorage の別キー）。猫が12歳を終えたときだけ書く。
+  // 1匹：{ id, at, day, num, coat, eye（v3.4。数字＝EYESの番号／[左,右]＝オッドアイ／null＝記録なし）, origin, home, adoptedAge, puchi, astro, setting, perAge, total, rank, letter, frame, title, stats }
+  const CATS_LS = STORAGE_KEY + '_cats';
+  let CATS = [];
+  const catKey = z => z.id || `${z.num}|${z.date}|${z.total}|${z.rank}`;     // 図鑑の zkey と同じ見分け方
+  function catRecord(life, r) {
+    return { id: r.id, at: r.at ?? null, day: r.at ? dayKey(r.at) : null, num: life.num ?? null, coat: life.coat ?? null,
+      eye: life.eye ?? null, origin: life.origin ?? null, home: life.home ?? null, adoptedAge: life.adoptedAge ?? null, puchi: !!life.puchi, astro: !!r.astro,
+      setting: life.setting ?? null, perAge: life.perAge ?? null, total: r.total, rank: r.rank, letter: r.letter ?? null,
+      frame: r.frame ?? '', title: r.title, stats: Array.isArray(life.stats) ? [...life.stats] : null };
+  }
+  async function loadCats() {
+    try {
+      if (STORE === 'idb') { const v = await IDB.get('cats_log'); return v && Array.isArray(v.list) ? v.list : null; }
+      const raw = localStorage.getItem(CATS_LS); return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+  function saveCats() {
+    const rec = { v: 1, at: Date.now(), list: CATS };
+    if (STORE === 'idb') return idbPut('cats_log', rec);
+    try { localStorage.setItem(CATS_LS, JSON.stringify(CATS)); } catch (_) { toast('⚠️ 全猫ログを保存できませんでした（容量不足の可能性）'); }
+    return Promise.resolve();
+  }
+  // 2つのログを合わせる：重複を除き（上限なし）、削除の記録があるものは除く。古い順に並べる
+  function mergeCats(A, B, tombCats) {
+    const m = new Map();
+    [...(A || []), ...(B || [])].forEach(c => {
+      if (!c) return;
+      const k = catKey(c);
+      if (tombCats && tombCats[k]) return;
+      const ex = m.get(k);
+      if (!ex) { m.set(k, c); return; }
+      const filled = x => Object.values(x).filter(v => v != null).length;   // 項目が多く埋まっている方（引き継ぎ分より本物の記録）
+      if (filled(c) > filled(ex)) m.set(k, c);
+    });
+    return [...m.values()].sort((a, b) => (a.at || 0) - (b.at || 0) || (a.num || 0) - (b.num || 0));
+  }
+  function catsAdd(rec) {
+    CATS = mergeCats(CATS, [rec], state.tomb.cats);
+    saveCats();
+    if (Sync) Sync.catsDirty();
+  }
+  function catsRemove(id) {
+    if (!id) return;
+    state.tomb.cats = state.tomb.cats || {};
+    state.tomb.cats[id] = Date.now();
+    CATS = CATS.filter(c => catKey(c) !== id);
+    state.zukan = state.zukan.filter(z => catKey(z) !== id);   // 図鑑にも残さない（取り消しでは元から入っていないはず）
+    saveCats();
+    if (Sync) Sync.catsDirty();
+  }
+  // 初回：ログが空で図鑑に猫がいれば、図鑑から引き継ぐ（記録のない項目は null。12歳を終えた今の猫は全部埋める）
+  function seedCatsFromZukan() {
+    if (CATS.length || !state.zukan.length) return false;
+    const L = state.life, tc = state.tomb.cats || {};
+    const list = state.zukan.map(z => {
+      const k = catKey(z);
+      if (tc[k]) return null;
+      const t = String(z.title || '');
+      const own = L.done && L.result && (L.result.id === z.id || (L.num === z.num && L.result.total === z.total && L.result.rank === z.rank));
+      if (own) return catRecord(L, { id: k, at: z.at, title: z.title, frame: z.frame, total: z.total, rank: z.rank, astro: L.result.astro, letter: z.letter || L.result.letter });
+      return { id: k, at: z.at ?? null, day: z.at ? dayKey(z.at) : null, num: z.num ?? null, coat: null, eye: null, origin: null, home: null, adoptedAge: null,
+        puchi: t.includes('ぷち'), astro: t.includes('宇宙飛行士'), setting: z.setting ?? null, perAge: null, total: z.total ?? null, rank: z.rank ?? null,
+        letter: z.letter ?? null, frame: z.frame ?? '', title: z.title ?? '', stats: null, seeded: true };
+    }).filter(Boolean);
+    if (!list.length) return false;
+    CATS = mergeCats([], list, tc);
+    saveCats();
+    return true;
+  }
+
   // --- State ---
   let state = loadState();
   if (STORE === 'idb') { if (BOOKS_SPLIT) await splitMaintenance(); else await migrateBooks(); }
+  CATS = (await loadCats()) || [];
+  seedCatsFromZukan();                              // v3.3 初回だけ、図鑑の猫を全猫ログに引き継ぐ
   let currentCard = null;
   let isRevealed = false;
   let isSpinning = false;
@@ -1294,6 +1431,7 @@
       settings: {
         retention: 0.90,
         newCap: 80,
+        newCapByDow: [0, 80, 80, 80, 80, 80, 80],   // v3.2 曜日ごとの新規上限（日・月…土）。日曜は復習だけ
         lSteps: [1, 10],
         rSteps: [10],
         maxInterval: 36500,
@@ -1306,7 +1444,7 @@
       stats: { totalReviews: 0, againCount: 0, hardCount: 0, newToday: 0, doneToday: 0, planToday: 0, lastDay: todayStr() },
       books: [],
       meta: { lifeAt: 0, settingsAt: 0 },   // v1.9 同期用：最後に学習した時刻・設定を変えた時刻
-      tomb: { cards: {}, books: {} },       // v1.9 同期用：削除の記録
+      tomb: { cards: {}, books: {}, revlog: {}, cats: {} },   // v1.9 同期用：削除の記録（v3.2 取り消した回答 revlog・全猫ログの猫 cats も）
       life: createNewLife(1),
       zukan: [],
       revlog: [], // [cardId, 時刻, 評価, 評価前state, 経過日数]
@@ -1346,7 +1484,8 @@
       stats: puchi ? [8, 6, 10, 5, 6] : [0, 0, 0, 0, 0],
       rush: false, goldCount: 0, rainbowCount: 0,
       puchi, origin, home: origin === 'house', adoptAge: 2 + Math.floor(Math.random() * 4),
-      coat: puchi ? 'puchi' : Math.floor(Math.random() * 7),
+      coat: puchi ? 'puchi' : Math.floor(Math.random() * COAT_COUNT),   // v3.3 柄
+      eye: puchi ? null : rollEye(),                                    // v3.4 目の色（ぷちは見た目固定）
       events: [],
       perAge: computePerAge(), spins: 0, yearGain: 0, yearBest: null, m28: true
     };
@@ -1377,7 +1516,7 @@
         zukan: Array.isArray(s.zukan) ? s.zukan : [],
         books: Array.isArray(s.books) ? s.books : [],
         meta: { ...d.meta, ...(s.meta || {}) },
-        tomb: { cards: { ...((s.tomb || {}).cards || {}) }, books: { ...((s.tomb || {}).books || {}) } },
+        tomb: { cards: { ...((s.tomb || {}).cards || {}) }, books: { ...((s.tomb || {}).books || {}) }, revlog: { ...((s.tomb || {}).revlog || {}) }, cats: { ...((s.tomb || {}).cats || {}) } },
         cards: Array.isArray(s.cards) ? s.cards : d.cards,
         lockedPlan: s.lockedPlan || null,
         plan: s.plan || null,
@@ -1390,9 +1529,13 @@
       if (!m.settings.pace1) {       // v2.8 既定を「カード1枚で1歳」に変更（今の猫もこのペースにする）
         m.settings.pace = { ...m.settings.pace, mode: 'fixed', fixed: 1 }; m.settings.pace1 = true; m.meta.settingsAt = Date.now();
       }
-      if (s.life) m.life.m28 = !!s.life.m28;          // 既定の新しい猫の印を引き継がない
+      if (s.life) m.life.m28 = !!s.life.m28;
+      if (s.life && !('eye' in s.life)) m.life.eye = null;   // v3.4 今いる猫は今の目の色のまま（既定の新しい猫の目を引き継がない）          // 既定の新しい猫の印を引き継がない
       migrateLife(m);
       if (!m.settings.cap80) { if (m.settings.newCap === 20) m.settings.newCap = 80; m.settings.cap80 = true; }   // v1.7以前の猫は1枚で1歳
+      if (!Array.isArray((s.settings || {}).newCapByDow) || s.settings.newCapByDow.length !== 7) {   // v3.2 今の上限を月〜土に、日曜は0
+        const c = Number(m.settings.newCap) || 80; m.settings.newCapByDow = [0, c, c, c, c, c, c];
+      }
       ensureStatsBase(m);
       delete m.booksSplit;
       return m;
@@ -1449,7 +1592,13 @@
     return W[11] * Math.pow(d, -W[12]) * (Math.pow(s + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]);
   }
   function sameDayStability(s, rating) {
-    return s * Math.exp(W[17] * (rating - 3 + W[18]));
+    return Math.max(0.1, s * Math.exp(W[17] * (rating - 3 + W[18])));   // v3.2 同じ日に何度「もう一度」を押しても0.1日より下げない
+  }
+  // v3.2 学習・再学習ステップの「難しい」：1段目は1段目と2段目の平均（1段だけなら1.5倍）、2段目以降はその段をくり返す（Ankiと同じ）
+  function hardDelay(steps, step) {
+    if (step > 0 && steps[step]) return steps[step];
+    if (steps.length >= 2) return Math.max(1, Math.round((steps[0] + steps[1]) / 2));
+    return Math.max(1, Math.round((steps[0] || 1) * 1.5));
   }
 
   function dayStart(ts) { return nextDayStart(ts) - 86400000; }
@@ -1460,38 +1609,26 @@
     const ivl = s => nextIntervalDays(s, cfg.retention, cfg.maxInterval);
     const toReview = days => { copy.state = 'review'; copy.due = dayStart(now) + days * DAY; return { card: copy, label: formatDays(days) }; };
 
-    if (copy.state === 'new' || copy.state === 'learning') {
-      if (copy.state === 'new') { copy.s = initStability(rating); copy.d = initDifficulty(rating); }
-      else { copy.s = sameDayStability(copy.s, rating); copy.d = nextDifficulty(copy.d, rating); }
-      if (rating === 1) {
-        copy.state = 'learning'; copy.step = 0;
-        const m = cfg.lSteps[0] || 1;
-        copy.due = now + m * MIN;
-        return { card: copy, label: `${m}m` };
-      }
-      if (rating === 2) {
-        copy.state = 'learning';
-        const m = Math.max(1, Math.round((cfg.lSteps[copy.step] || 5) * 1.5));
-        copy.due = now + m * MIN;
-        return { card: copy, label: `${m}m` };
-      }
-      if (rating === 3 && copy.step + 1 < cfg.lSteps.length) {
-        copy.state = 'learning'; copy.step += 1;
-        const m = cfg.lSteps[copy.step];
-        copy.due = now + m * MIN;
-        return { card: copy, label: `${m}m` };
-      }
+    // v3.2 学習（learning）と再学習（relearning）は同じ動き：もう一度＝1段目へ／難しい＝hardDelay／普通＝次の段（最後の段なら復習へ）
+    const stepsMode = (steps, st) => {
+      const m = rating === 1 ? steps[0] : rating === 2 ? hardDelay(steps, copy.step) : null;
+      if (rating === 1) copy.step = 0;
+      if (rating === 3 && copy.step + 1 < steps.length) { copy.step += 1; copy.state = st; copy.due = now + steps[copy.step] * MIN; return { card: copy, label: `${steps[copy.step]}m` }; }
+      if (m != null) { copy.state = st; copy.due = now + m * MIN; return { card: copy, label: `${m}m` }; }
+      copy.step = 0;
       return toReview(ivl(copy.s));
+    };
+    if (copy.state === 'new' || copy.state === 'learning') {
+      if (copy.state === 'new') { copy.s = initStability(rating); copy.d = initDifficulty(rating); copy.step = 0; }
+      else { copy.s = sameDayStability(copy.s, rating); copy.d = nextDifficulty(copy.d, rating); }
+      const L = cfg.lSteps.length ? cfg.lSteps : (rating <= 2 ? [1] : []);   // ステップなし：普通・簡単はそのまま復習へ
+      if (!L.length) return toReview(ivl(copy.s));
+      return stepsMode(L, 'learning');
     }
 
     if (copy.state === 'relearning') {
       copy.s = sameDayStability(copy.s, rating); copy.d = nextDifficulty(copy.d, rating);
-      if (rating === 1) {
-        const m = cfg.rSteps[0] || 10;
-        copy.due = now + m * MIN;
-        return { card: copy, label: `${m}m` };
-      }
-      return toReview(ivl(copy.s));
+      return stepsMode(cfg.rSteps.length ? cfg.rSteps : [10], 'relearning');
     }
 
     // Review: S は更新前のDで計算。同じ学習日の再レビューは短期安定性の式
@@ -1500,7 +1637,7 @@
     const oldD = copy.d, oldS = copy.s;
     const r = retrievability(elapsed, oldS);
     const sFor = g => sameDay ? sameDayStability(oldS, g)
-      : g === 1 ? Math.max(0.1, nextForgetStability(oldD, oldS, r)) : nextRecallStability(oldD, oldS, r, g);
+      : g === 1 ? Math.max(0.1, Math.min(oldS, nextForgetStability(oldD, oldS, r))) : nextRecallStability(oldD, oldS, r, g);   // v3.2 忘れた後のSは、忘れる前のSを超えない
     copy.d = nextDifficulty(oldD, rating);
     copy.s = sFor(rating);
     if (rating === 1) {
@@ -1551,87 +1688,145 @@
     if (!f || !f.on || c.rate == null) return true;
     return c.rate >= (f.min ?? 0) && c.rate <= (f.max ?? 100);
   }
-  // =================== v2.2 180日計画：今日の範囲を科目ごとに出す ===================
-  // 計画JSON（format: cat-anki-plan）の日ごとの範囲（科目・本・No.）から、今日のカードを科目の順に出す。
-  // 1〜3周目＝範囲の全部／4・5周目＝範囲の中で一度でも「もう一度」を押したカード／仕上げ＝そのうち正答率70%以上。
-  // 前の学習日に「もう一度」を押した正答率70%以上のカードは、最初に「赤の解き直し」として出す。
-  // 範囲外のFSRSの復習（期日が来たもの）は、最後の「復習」で出す。範囲外の新規カードは出さない。
+  // =================== v3.2 計画＝新規カードの順番キュー（FSRS主軸） ===================
+  // 計画JSON（format: cat-anki-plan）は「まだ解いていない（new）カードを出す順番」だけに使う。
+  // 1度でも答えたカードは、FSRSの期日だけで出す（日付固定の周回はしない）。
+  // 1日の流れ：🔁復習（科目ごと・赤を先頭）→ 🆕新規（科目ごと・上限を残り新規数に比例して配分）→ ⏳学習中の残り。
+  // 学習中・再学習中のカードは、その科目の段の途中でも期日が来たら割り込む（今まで通り）。
   const planOn = () => !!(state && state.plan && state.plan.on && Array.isArray(state.plan.days) && state.plan.days.length);
   const keyUTC = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
   const keyAdd = (k, n) => { const t = new Date(keyUTC(k) + n * 86400000); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`; };
-  function planDayNo() { return Math.round((keyUTC(todayStr()) - keyUTC(state.plan.start)) / 86400000) + 1; }
+  const DOW = ['日', '月', '火', '水', '木', '金', '土'];
+  // 曜日ごとの新規上限（学習日＝午前4時区切りの曜日。日曜の午前3時は土曜）
+  function capFor(k = todayStr()) {
+    const a = state.settings.newCapByDow;
+    const d = new Date(keyUTC(k)).getUTCDay();
+    return Array.isArray(a) && a.length === 7 ? Math.max(0, Number(a[d]) || 0) : state.settings.newCap;
+  }
   let WRONG = null, WRONG_KEY = '';
   function wrongInfo() {
     const lg = state.revlog, last = lg[lg.length - 1];
     const key = todayStr() + '|' + lg.length + '|' + (last ? last[1] : 0);
     if (WRONG && WRONG_KEY === key) return WRONG;
-    const ever = new Set(), yday = new Set();
-    const t1 = dayStart(Date.now()), t0 = t1 - 86400000;
-    lg.forEach(e => { if (e[2] === 1) { ever.add(String(e[0])); if (e[1] >= t0 && e[1] < t1) yday.add(String(e[0])); } });
-    WRONG = { ever, yday }; WRONG_KEY = key;
+    const ever = new Set();
+    lg.forEach(e => { if (e[2] === 1) ever.add(String(e[0])); });
+    WRONG = { ever }; WRONG_KEY = key;
     return WRONG;
   }
-  let PLAN = null;          // 最後に計算した今日の計画（画面表示用）
+  // 計画の1周目（範囲の全部を解く日）だけを上から読み、本ごとの「No.の範囲 → 順番・科目」の表を作る
+  let QMAP = null, QMAP_KEY = '';
+  function queueMap() {
+    const pl = state.plan;
+    const key = (pl.at || 0) + '|' + pl.days.length + '|' + state.books.map(b => b.id + ':' + b.problems.length).join(',');
+    if (QMAP && QMAP_KEY === key) return QMAP;
+    const byBook = new Map(), subjects = [];
+    let rank = 0;
+    [...pl.days].sort((a, b) => a.day - b.day).forEach(d => {
+      if (d.mode === 'wrong' || d.mode === 'red') return;              // 4・5周目・仕上げは使わない
+      (d.items || []).forEach(it => {
+        if (!subjects.includes(it.subject)) subjects.push(it.subject);
+        rank++;
+        (it.books || []).forEach(b => { if (!byBook.has(b)) byBook.set(b, []); byBook.get(b).push({ from: it.from, to: it.to, rank, subj: it.subject }); });
+      });
+    });
+    QMAP = { byBook, subjects, info: new Map() }; QMAP_KEY = key;
+    return QMAP;
+  }
+  // カード → { subj, rank, no }（計画にない問題は、本の科目が計画の科目ならその科目の最後、ちがえば「その他」）
+  function qInfo(c) {
+    const Q = queueMap(), id = String(c.id);
+    if (Q.info.has(id)) return Q.info.get(id);
+    let out = { subj: 'その他', rank: Infinity, no: Infinity };
+    const r = c.src && pmap().get(c.src.b + ':' + c.src.p);
+    if (r) {
+      const no = r.p.no, iv = (Q.byBook.get(c.src.b) || []).find(x => no >= x.from && no <= x.to);   // 2周目の重複は最初の範囲が勝つ
+      if (iv) out = { subj: iv.subj, rank: iv.rank, no };
+      else if (Q.subjects.includes(r.bk.subject)) out = { subj: r.bk.subject, rank: Infinity, no };
+      else out = { subj: 'その他', rank: Infinity, no };
+    }
+    Q.info.set(id, out);
+    return out;
+  }
+  // 上限を、各科目の「今日の始めの新規数」（＝まだ新規＋今日はじめて解いた数）に比例して配る。合計がちょうど上限になるよう端数を調整
+  function allocate(cap, startCounts) {
+    const subs = Object.keys(startCounts).filter(s => startCounts[s] > 0);
+    const N = subs.reduce((a, s) => a + startCounts[s], 0), q = {};
+    if (N <= cap) { subs.forEach(s => q[s] = startCounts[s]); return q; }
+    const fr = subs.map(s => { const x = cap * startCounts[s] / N; q[s] = Math.floor(x); return [s, x - q[s]]; });
+    let left = cap - subs.reduce((a, s) => a + q[s], 0);
+    fr.sort((a, b) => b[1] - a[1] || startCounts[b[0]] - startCounts[a[0]]);
+    for (let k = 0; left > 0 && k < fr.length; k++, left--) q[fr[k][0]]++;
+    return q;
+  }
+  let PLAN = null;          // 最後に計算した今日のキュー（画面表示用）
   function planState() {
-    const n = planDayNo(), d = state.plan.days.find(x => x.day === n) || null;
-    const now = Date.now(), t0 = dayStart(now), W = wrongInfo();
-    const hi = c => (c.rate ?? 0) >= 70;
-    const red = { key: '🔴赤', name: '🔴 赤の解き直し', label: '前の日に間違えた正答率70%以上', cards: [] };
-    const steps = d ? d.items.map(it => ({ key: it.subject, name: it.subject, label: `No.${it.from}–${it.to}`, it, cards: [] })) : [];
-    const rev = { key: '🔁復習', name: '🔁 復習（範囲外）', label: 'FSRSの期日が来たカード', cards: [] };
-    const byBook = new Map();
-    steps.forEach(s => s.it.books.forEach(b => { if (!byBook.has(b)) byBook.set(b, []); byBook.get(b).push(s); }));
-    const inPlan = new Set(), no = new Map();
+    const now = Date.now(), t0 = dayStart(now), end = nextDayStart(now);
+    const Q = queueMap(), W = wrongInfo();
+    const order = [...Q.subjects, 'その他'];
+    const rev = {}, nw = {}, lrnToday = [];
+    order.forEach(s => { rev[s] = []; nw[s] = []; });
+    const byId = new Map();
     state.cards.forEach(c => {
+      byId.set(String(c.id), c);
       if (c.suspended) return;
-      const id = String(c.id);
-      if (c.src && W.yday.has(id) && hi(c)) { red.cards.push(c); inPlan.add(id); }
-      if (!c.src) return;
-      const ss = byBook.get(c.src.b); if (!ss) return;
-      const r = pmap().get(c.src.b + ':' + c.src.p); if (!r) return;
-      const pno = r.p.no;
-      for (const s of ss) {
-        if (pno < s.it.from || pno > s.it.to) continue;
-        if (d.mode === 'wrong' && !W.ever.has(id)) break;
-        if (d.mode === 'red' && !(W.ever.has(id) && hi(c))) break;
-        s.cards.push(c); inPlan.add(id); no.set(id, pno); break;
-      }
+      const s = qInfo(c).subj;
+      if (c.state === 'new') nw[s].push(c);
+      else if ((c.state === 'learning' || c.state === 'relearning') && c.lastReview >= t0) lrnToday.push(c);   // 今日の学習中：割り込み／残り
+      else if (c.due < end) rev[s].push(c);         // 期日が来た復習（前の日から残った学習中も、ここで出す）
     });
-    state.cards.forEach(c => {
-      if (c.suspended || c.state === 'new' || inPlan.has(String(c.id))) return;
-      if (c.due < nextDayStart(now) || c.lastReview >= t0) rev.cards.push(c);
+    // 今日はじめて解いた新規（同期した他の端末の分も、revlog から数える）
+    const doneNew = {}; order.forEach(s => doneNew[s] = 0);
+    let doneNewAll = 0;
+    state.revlog.forEach(e => {
+      if (e[1] < t0 || e[3] !== 'new') return;
+      doneNewAll++;
+      const c = byId.get(String(e[0])); if (!c) return;
+      doneNew[qInfo(c).subj]++;
     });
-    const ord = c => (c.src && c.src.l != null) ? String(c.src.l) : '';
-    steps.forEach(s => s.cards.sort((a, b) => (no.get(String(a.id)) - no.get(String(b.id))) || ord(a).localeCompare(ord(b), 'ja')));
-    // 学習中（もう一度・学習ステップの途中）のカードは、その科目の間に期日が来れば出す。
-    // 科目を終えたあとに残ったものは、最後の「⏳ 学習中の残り」でまとめて出す（科目を行き来しない）
-    const tail = { key: '⏳残り', name: '⏳ 学習中の残り', label: 'もう一度・2回目のカード', cards: [] };
-    const all = [...(red.cards.length ? [red] : []), ...steps, rev];
-    all.forEach(s => {
-      s.fresh = s === rev ? s.cards.filter(c => c.lastReview < t0 && c.due <= now)
-        : s.cards.filter(c => c.lastReview < t0);
-      if (s === rev) tail.cards.push(...s.cards.filter(c => c.lastReview < t0 && c.due > now));   // 今日中にこれから期日が来る復習
-      s.lrn = s.cards.filter(c => c.lastReview >= t0 && (c.state === 'learning' || c.state === 'relearning')).sort((a, b) => a.due - b.due);
-      s.total = s.cards.length;
-      s.ok = !s.fresh.length;
+    const cap = capFor();
+    const startCounts = {}; order.forEach(s => startCounts[s] = nw[s].length + doneNew[s]);
+    const quota = cap > 0 ? allocate(cap, startCounts) : {};
+    const red = c => (c.rate ?? 0) >= 70 && W.ever.has(String(c.id));
+    const qOrd = (a, b) => { const x = qInfo(a), y = qInfo(b); return (x.rank - y.rank) || (x.no - y.no) || String((a.src || {}).l ?? '').localeCompare(String((b.src || {}).l ?? ''), 'ja') || String(a.id).localeCompare(String(b.id)); };
+    const steps = [];
+    order.forEach(s => {
+      if (!rev[s].length) return;
+      const list = rev[s].sort((a, b) => (red(b) - red(a)) || (a.due - b.due) || qOrd(a, b));
+      steps.push({ key: 'r:' + s, subj: s, kind: 'rev', name: `🔁 復習・${s}`, label: `期日が来たカード${list.filter(red).length ? `（🔴赤${list.filter(red).length}枚を先に）` : ''}`, fresh: list, total: list.length });
     });
-    const seenT = new Set();
-    all.forEach(s => s.lrn.forEach(c => tail.cards.push(c)));
-    tail.cards = tail.cards.filter(c => !seenT.has(c.id) && seenT.add(c.id)).sort((a, b) => a.due - b.due);
-    tail.fresh = tail.cards; tail.lrn = []; tail.total = tail.cards.length; tail.ok = !tail.cards.length;
-    all.push(tail);
+    let allLeft = Math.max(0, cap - doneNewAll);    // v3.2 全体の残り新規枠（途中で上限を下げた・偏って進めたときも cap を超えない）
+    order.forEach(s => {
+      const left = Math.min(allLeft, Math.max(0, (quota[s] || 0) - doneNew[s]));
+      allLeft -= left;
+      const q = quota[s] || 0;
+      if (!q) return;
+      const list = nw[s].sort(qOrd).slice(0, left);
+      steps.push({ key: 'n:' + s, subj: s, kind: 'new', name: `🆕 新規・${s}`, label: `今日の割り当て ${q}枚（残りの新規 ${nw[s].length}枚）`, fresh: list, total: q, done: Math.min(q, doneNew[s]) });
+    });
+    steps.forEach(st => {
+      st.lrn = lrnToday.filter(c => qInfo(c).subj === st.subj).sort((a, b) => a.due - b.due);
+      st.ok = !st.fresh.length;
+    });
+    const tail = { key: '⏳残り', subj: null, kind: 'tail', name: '⏳ 学習中の残り', label: 'もう一度・ステップ途中のカード', fresh: lrnToday.slice().sort((a, b) => a.due - b.due), lrn: [] };
+    tail.total = tail.fresh.length; tail.ok = !tail.fresh.length;
+    steps.push(tail);
     const f = state.plan.focus;
-    let cur = f && f.day === todayStr() ? all.find(s => s.key === f.key && !s.ok) : null;
-    if (!cur) cur = all.find(s => !s.ok) || null;
-    PLAN = { n, d, steps: all, cur };
+    let cur = f && f.day === todayStr() ? steps.find(s => s.key === f.key && !s.ok) : null;
+    if (!cur) cur = steps.find(s => !s.ok) || null;
+    const revLeft = steps.filter(s => s.kind === 'rev').reduce((a, s) => a + s.fresh.length, 0);
+    const newLeft = steps.filter(s => s.kind === 'new').reduce((a, s) => a + s.fresh.length, 0);
+    const newAll = order.reduce((a, s) => a + nw[s].length, 0);
+    PLAN = { steps, cur, capToday: cap, doneNewAll, revLeft, newLeft, newAll, order, nw };
     return PLAN;
   }
   function planPick(P) {
     const s = P.cur; if (!s) return null;
     const now = Date.now();
+    const notSib = c => !lastSib || !c.src || sibKey(c) !== lastSib;     // 同じ問題の肢を連続させない
+    const pick = list => list.find(c => c.id !== lastRatedId && notSib(c)) || list.find(c => c.id !== lastRatedId) || list[0] || null;
     const dueL = s.lrn.filter(c => c.due <= now && c.id !== lastRatedId);
-    if (dueL.length) return dueL[0];
-    return s.fresh.find(c => c.id !== lastRatedId) || s.fresh[0] || null;
+    if (dueL.length) return pick(dueL);
+    return pick(s.fresh);
   }
   function paintPlanBtn() {
     const b = document.getElementById('btn-plan'), t = document.getElementById('btn-tags');
@@ -1641,47 +1836,44 @@
     t.style.display = on ? 'none' : '';
     if (!on) return;
     const P = PLAN;
-    b.classList.toggle('done', !!(P && P.d && !P.cur));
-    if (!P || !P.d) b.textContent = `📅 Day${P ? P.n : '?'}`;
-    else if (!P.cur) b.textContent = `📅 Day${P.n} 完了`;
-    else if (P.cur.key === '⏳残り') b.textContent = `📅 ⏳残り${P.cur.total}`;
-    else b.textContent = `📅 ${P.cur.name.replace(/（.*）/, '')} ${P.cur.total - P.cur.fresh.length}/${P.cur.total}`;
+    b.classList.toggle('done', !!(P && !P.cur));
+    if (!P) b.textContent = '📅';
+    else if (!P.cur) b.textContent = '📅 今日は完了';
+    else if (P.cur.kind === 'tail') b.textContent = `📅 ⏳残り${P.cur.total}`;
+    else b.textContent = `📅 ${P.cur.kind === 'rev' ? '🔁' : '🆕'}${P.cur.subj} ${P.cur.fresh.length}`;
   }
   function renderPlanModal() {
     const el = document.getElementById('pl-body'), pl = state.plan;
     if (!pl) {
-      el.innerHTML = `<p>計画がまだありません。下から計画のファイル（plan_180.json）を読み込んでください。</p>
+      el.innerHTML = `<p>計画がまだありません。下から計画のファイル（plan_180.json）を読み込んでください。新規カードを出す順番として使います。</p>
         <div class="form-row" style="margin-top:10px;"><input type="file" id="pl-file" accept=".json,application/json"></div>`;
       document.getElementById('pl-file').onchange = planFileChange;
       return;
     }
     const P = planState();
     const miss = [...new Set(pl.days.flatMap(d => d.items.flatMap(it => it.books)))].filter(id => !state.books.some(b => b.id === id));
-    const phase = P.d ? P.d.phase : (P.n < 1 ? 'まだ始まっていません' : '計画の期間が終わりました');
+    const cap = P.capToday, dk = todayStr();
     el.innerHTML = `
-      <label class="tf-row" style="padding:2px 0;font-size:13px;"><input type="checkbox" id="pl-on" ${pl.on ? 'checked' : ''}> 計画どおりに出す（オフにすると、今までの出し方に戻ります）</label>
-      <div class="pl-day"><b>今日は Day${P.n}</b><span style="color:#fde68a;">${esc(phase)}</span></div>
-      <div class="pl-day" style="font-size:12px;">
-        <button class="btn-sub" id="pl-prev">← 前の日をやる</button>
-        <button class="btn-sub" id="pl-next">次の日に進む →</button>
-        <span style="color:var(--muted);">Day1 ＝ <input type="date" id="pl-start" value="${pl.start}" style="width:auto;background:#090c14;border:1px solid #334155;color:#fff;border-radius:6px;padding:3px;"></span>
-      </div>
+      <label class="tf-row" style="padding:2px 0;font-size:13px;"><input type="checkbox" id="pl-on" ${pl.on ? 'checked' : ''}> 計画の順番で出す（オフにすると、今までの出し方に戻ります）</label>
+      <div class="pl-day"><b>今日（${dk.slice(5).replace('-', '/')}・${DOW[new Date(keyUTC(dk)).getUTCDay()]}）</b>
+        <span style="color:#fde68a;">復習 残り${P.revLeft}枚／新規 ${P.doneNewAll}/${cap}枚${cap === 0 ? '（復習だけの日）' : ''}</span></div>
       ${miss.length ? `<div class="rv-warn">まだ本棚にない問題集：${esc(miss.join('、'))}。📚から読み込んでカードにしてください。</div>` : ''}
-      <div style="margin-top:6px;">${P.steps.filter(s => s.total || s.key !== '⏳残り').map(s => `
+      <div style="margin-top:6px;">${P.steps.filter(s => s.total || s.kind !== 'tail').map(s => `
         <div class="pl-step ${s === P.cur ? 'cur' : ''} ${s.ok ? 'ok' : ''}">
           <div class="nm"><b>${esc(s.name)}</b><small>${esc(s.label)}</small></div>
-          <span class="ct">${s.key === '⏳残り' ? `残り${s.total}枚` : `${s.ok ? '✅ ' : ''}${s.total - s.fresh.length}/${s.total}枚${s.lrn.length ? `・学習中${s.lrn.length}` : ''}`}</span>
+          <span class="ct">${s.kind === 'tail' ? `残り${s.total}枚` : s.kind === 'new' ? `${s.ok ? '✅ ' : ''}${s.done}/${s.total}枚` : `${s.ok ? '✅ ' : '残り'}${s.fresh.length}枚`}${s.lrn && s.lrn.length ? `・学習中${s.lrn.length}` : ''}</span>
           ${s.ok || s === P.cur ? '' : `<button class="btn-sub" data-focus="${esc(s.key)}">これをやる</button>`}
-        </div>`).join('')}</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;">上から順に、1科目ずつ出します。科目の中は本の順（問題No.順）です。<br>
-      4周目・5周目は、範囲の中で一度でも「もう一度」を押したカードだけ。仕上げは、そのうち正答率70%以上のカードだけです。<br>
-      「間違えた」は「もう一度」で記録されます。間違えたときは必ず「もう一度」を押してください。</div>
+        </div>`).join('') || '<p style="color:var(--muted)">今日やるカードはありません</p>'}</div>
+      <div class="dash-h">まだ解いていない新規（科目ごと）</div>
+      <div style="font-size:12px;">${P.order.filter(s => P.nw[s].length).map(s => `${esc(s)} ${P.nw[s].length}枚`).join('　') || 'なし'}（計${P.newAll}枚）</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;">
+      ・1度でも答えたカードは、FSRSの期日で出ます（日付で決まった周回はありません。やり残しは翌日の新規の先頭に、そのまま残ります）。<br>
+      ・新規は計画の単元順（問題No.順）。1日の上限（⚙️で曜日ごとに設定）を、各科目の残りの新規数に比例して配ります。<br>
+      ・復習の中では、正答率70%以上で一度でも「もう一度」を押したカード（🔴赤）を先に出します。<br>
+      ・間違えたときは必ず「もう一度」を押してください。</div>
       <div class="form-row" style="margin-top:10px;"><label>計画のファイルを読み込み直す</label><input type="file" id="pl-file" accept=".json,application/json"></div>`;
     document.getElementById('pl-file').onchange = planFileChange;
     document.getElementById('pl-on').onchange = e => { pl.on = e.target.checked; planChanged(); };
-    document.getElementById('pl-prev').onclick = () => { pl.start = keyAdd(pl.start, 1); pl.focus = null; planChanged(); };
-    document.getElementById('pl-next').onclick = () => { pl.start = keyAdd(pl.start, -1); pl.focus = null; planChanged(); };
-    document.getElementById('pl-start').onchange = e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { pl.start = e.target.value; pl.focus = null; planChanged(); } };
     el.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { pl.focus = { day: todayStr(), key: b.dataset.focus }; planChanged(); });
   }
   function planChanged() {
@@ -1695,9 +1887,9 @@
   function importPlan(b) {
     if (!Array.isArray(b.days) || !b.start) { toast('計画のファイルの形が違います'); return; }
     const old = state.plan;
-    state.plan = { on: true, title: b.title || '計画', start: old ? old.start : b.start, days: b.days, focus: null, at: Date.now() };
+    state.plan = { on: true, title: b.title || '計画', start: old ? old.start : b.start, days: b.days, focus: null, at: Date.now(), kind: 'queue' };
     planChanged();
-    toast(`📅 ${state.plan.title}を読み込みました（${b.days.length}日分）`);
+    toast(`📅 ${state.plan.title}を読み込みました（新規カードの順番として使います）`);
   }
   function planFileChange(e) {
     const f = e.target.files[0]; if (!f) return;
@@ -1710,15 +1902,16 @@
     if (planOn()) {
       try {
         const P = planState();
-        const left = P.steps.reduce((a, s) => a + s.fresh.length, 0);
-        return Math.round((state.stats.doneToday || 0) + left * 1.3);
+        const perNew = (state.settings.lSteps.length || 1) + 0.5;      // v3.2 新規1枚は学習ステップの分だけ回答が増える
+        const n = s => s.kind === 'new' ? s.fresh.length * perNew : s.kind === 'rev' ? s.fresh.length * 1.1 : s.fresh.length;
+        return Math.round((state.stats.doneToday || 0) + P.steps.reduce((a, s) => a + n(s), 0));
       } catch (e) { /* 起動直後など */ }
     }
     const end = nextDayStart();
     const cs = state.cards.filter(c => !c.suspended && tagOk(c));
     const due = cs.filter(c => c.state !== 'new' && c.due < end).length;
     const nw = cs.filter(c => c.state === 'new' && rateOk(c)).length;
-    const capLeft = Math.max(0, state.settings.newCap - state.stats.newToday);
+    const capLeft = Math.max(0, capFor() - state.stats.newToday);
     const perNew = (state.settings.lSteps.length || 1) + 0.5;           // 新規1枚あたりの平均回答数（学習ステップ分）
     return Math.round((state.stats.doneToday || 0) + due * 1.1 + Math.min(nw, capLeft) * perNew);
   }
@@ -1746,10 +1939,8 @@
     const now = Date.now();
     if (planOn()) {
       const P = planState();
-      const left = P.steps.reduce((a, s) => a + (s.key === '⏳残り' ? 0 : s.fresh.length), 0);
-      document.getElementById('ui-queue').textContent = P.d
-        ? `📅 Day${P.n}｜${P.cur ? P.cur.name + ' 残り' + (P.cur.fresh.length) : '完了'}｜今日の残り ${left}`
-        : `📅 Day${P.n}（計画の期間外）`;
+      document.getElementById('ui-queue').textContent =
+        `${P.cur ? P.cur.name + ' 残り' + P.cur.fresh.length : '📅 今日は完了'}｜復習${P.revLeft}・新規${P.newLeft}`;
       return planPick(P);
     }
     const cards = state.cards.filter(c => !c.suspended && tagOk(c));
@@ -1761,10 +1952,10 @@
       return ord === 'rateLow' ? ra - rb : (rb === -1 ? 1 : ra === -1 ? -1 : rb - ra);
     });
     const notSib = c => !lastSib || !c.src || sibKey(c) !== lastSib;   // 同じ問題の肢を連続させない
-    const canNew = state.stats.newToday < state.settings.newCap;
+    const capT = capFor(), canNew = state.stats.newToday < capT;
 
     document.getElementById('ui-queue').textContent =
-      `復習待ち: ${dueCards.length} / 新規: ${newCards.length} (本日新規 ${state.stats.newToday}/${state.settings.newCap})`;
+      `復習待ち: ${dueCards.length} / 新規: ${newCards.length} (本日新規 ${state.stats.newToday}/${capT})`;
 
     const due = dueCards.find(c => c.id !== lastRatedId && notSib(c)) || dueCards.find(c => c.id !== lastRatedId) || dueCards[0];
     if (due) return due;
@@ -2063,13 +2254,18 @@
     life.done = true;
     const letter = letterByRank(rankNum);
     const sl = life.stats.map((v, i) => statLetter(i, v, 12));
-    life.result = { title, frame, total, rank: rankNum, astro, letter, sl, space: { reach, color } };
+    const at = Date.now(), tc = state.tomb.cats || {};
+    let id;                                           // v3.3 図鑑・全猫ログ・削除記録のどれとも重ならないIDにする
+    do { id = at.toString(36) + Math.random().toString(36).slice(2, 9); } while (state.zukan.some(z => z.id === id) || CATS.some(c => catKey(c) === id) || tc[id]);
+    life.result = { id, title, frame, total, rank: rankNum, astro, letter, sl, space: { reach, color } };
     state.zukan.unshift({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: Date.now(),
+      id, at,
       num: life.num, title, total, rank: rankNum, setting: life.setting, frame, letter,
-      date: new Date().toLocaleDateString('ja-JP')
+      date: new Date(at).toLocaleDateString('ja-JP')
     });
     while (state.zukan.length > ZUKAN_MAX) state.zukan.pop();
+    // v3.3 全猫ログ（上限なし・別保存）にも1匹分を残す
+    catsAdd(catRecord(life, { id, at, title, frame, total, rank: rankNum, astro, letter }));
   }
 
   function applyPlan(plan) {
@@ -2120,6 +2316,7 @@
     pendingDisplay = null; isSpinning = false;
     document.querySelectorAll('.pfx').forEach(x => x.remove());
     try { pgVis(); } catch (_) {}
+    try { clkUpdate(); } catch (_) {}
   }
   function finishDisplay() {
     if (!pendingDisplay) return;
@@ -2155,6 +2352,7 @@
   function playPlan(plan) {
     isSpinning = true; pendingDisplay = plan;
     try { pgVis(); } catch (_) {}
+    try { clkUpdate(); } catch (_) {}
     const { results, crackIdx, isFreeze, isCutin, enterRush } = plan;
     const T = (fn, ms) => displayTimers.push(setTimeout(fn, ms));
     const appEl = document.getElementById('app');
@@ -2524,17 +2722,41 @@
     });
     return [r1.join(''), r2.join('')];
   });
+  // v3.3 毛色・柄（0〜6は今までどおり。7〜15を追加。数字は全猫ログの coat にそのまま入る）
   const COATS = [
     { o: '#f4a261' }, { o: '#f7f7f7' }, { o: '#9aa1ab' }, { o: '#3b3b3b', e: '#ffd23f' }, { o: '#ecd2a0' },
-    { o: '#f7f7f7', s: '#3b3b3b', pat: 'buchi' }, { o: '#f7f7f7', s: '#f4a261', t: '#3b3b3b', pat: 'mike' }
-  ]; // 茶トラ・白・グレー・黒・クリーム・白黒ぶち・三毛
+    { o: '#f7f7f7', s: '#3b3b3b', pat: 'buchi' }, { o: '#f7f7f7', s: '#f4a261', t: '#3b3b3b', pat: 'mike' },
+    { o: '#9a7752', s: '#4f3a28', e: '#8fc85a', pat: 'tabby' },                 // 7 キジトラ
+    { o: '#b4b8be', s: '#5b6068', e: '#8fc85a', pat: 'tabby' },                 // 8 サバトラ
+    { o: '#f6b26b', s: '#d9792f', e: '#e0a526', pat: 'tabby' },                 // 9 茶トラ（しま）
+    { o: '#f7f7f7', s: '#f4a261', e: '#e0a526', pat: 'chashiro' },              // 10 茶白
+    { o: '#2f2f35', s: '#f7f7f7', e: '#c9e265', pat: 'hachi' },                 // 11 ハチワレ
+    { o: '#2f2a28', s: '#c8742c', t: '#8f4f22', e: '#e0a526', pat: 'sabi' },    // 12 サビ
+    { o: '#f1e4cf', s: '#5a4234', e: '#4aa3ff', pat: 'point' },                 // 13 シャム（ポインテッド）
+    { o: '#8393a8', e: '#5fb85a' },                                              // 14 ブルー
+    { o: '#fbfbfb', e: '#4aa3ff', e2: '#f2c230' }                                // 15 白・オッドアイ
+  ];
+  const COAT_NAMES = ['茶トラ', '白', 'グレー', '黒', 'クリーム', '白黒ぶち', '三毛', 'キジトラ', 'サバトラ', '茶トラ（しま）', '茶白', 'ハチワレ', 'サビ', 'シャム', 'ブルー', '白・オッドアイ'];
   const PUCHI_COAT = { o: '#f8f8f4', s: '#9a8a7c', e: '#5fb85a', pat: 'puchi', collar: '#e9e2cf' };
   const inR = (x, y, x1, x2, y1, y2) => x >= x1 && x <= x2 && y >= y1 && y <= y2;
   const PATCH = {
     buchi: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 6, 10, 9, 10) ? 's' : null,
     mike: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 4, 7, 9, 11) ? 's' : inR(x, y, 19, 21, 1, 4) || inR(x, y, 10, 13, 9, 10) ? 't' : null,
-    puchi: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 19, 21, 1, 4) || inR(x, y, 5, 9, 9, 10) || inR(x, y, 0, 4, 3, 8) ? 's' : null
+    puchi: (x, y) => inR(x, y, 13, 15, 1, 4) || inR(x, y, 19, 21, 1, 4) || inR(x, y, 5, 9, 9, 10) || inR(x, y, 0, 4, 3, 8) ? 's' : null,
+    // しま：おでこのM・ほっぺの線・背中のしま・しっぽの輪
+    tabby: (x, y) => (y === 3 && (x === 15 || x === 17 || x === 19)) || (y === 4 && x === 17) || (y === 6 && (x === 14 || x === 20))
+      || (inR(x, y, 4, 15, 9, 10) && x % 3 === 1) || (x <= 4 && y <= 8 && y % 2 === 0) ? 's' : null,
+    // 茶白：頭のてっぺん・背中・しっぽが茶色
+    chashiro: (x, y) => inR(x, y, 13, 21, 0, 3) || inR(x, y, 5, 12, 9, 9) || inR(x, y, 6, 10, 10, 10) || (x <= 4 && y <= 8) ? 's' : null,
+    // ハチワレ：鼻すじから口元・おなか・足先が白
+    hachi: (x, y) => inR(x, y, 16, 18, 3, 4) || inR(x, y, 13, 21, 6, 7) || inR(x, y, 15, 19, 5, 5) || inR(x, y, 8, 17, 11, 11) || y >= 12 ? 's' : null,
+    // サビ：黒に茶色がまだらに混ざる
+    sabi: (x, y) => (x * 7 + y * 13) % 5 === 0 ? 's' : (x * 3 + y * 5) % 7 === 0 ? 't' : null,
+    // ポインテッド：顔・耳・しっぽ・足先が濃い
+    point: (x, y) => inR(x, y, 14, 20, 5, 7) || y <= 2 || (x <= 4 && y <= 8) || y >= 12 ? 's' : null
   };
+  // ちょっと濃い色（おなかの影など）
+  const shade = (hex, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
   const walker = { x: 40, dir: 1, frame: -1, home: true };
   let walkLast = 0, walkAcc = 0;
   // v2.5 しっぽふりふり・まばたき・香箱すわり
@@ -2550,18 +2772,33 @@
   }
   function drawCat(legs = 0, tail = 0, blink = false) {
     const life = state.life;
-    const key = `${legs}|${tail}|${blink}|${walker.home}|${life.num}|${life.coat}|${life.puchi}`;
+    const key = `${legs}|${tail}|${blink}|${walker.home}|${life.num}|${life.coat}|${life.puchi}|${life.eye}`;
     if (key === walker.key) return; walker.key = key;
     const g = document.getElementById('cat-sprite').getContext('2d');
-    const coat = life.coat === 'puchi' ? PUCHI_COAT : COATS[(life.coat ?? (life.num - 1)) % COATS.length];
-    const collar = life.puchi || walker.home;
+    const coat = life.coat === 'puchi' ? PUCHI_COAT : COATS[(life.coat ?? ((life.num - 1) % 7)) % COATS.length];   // 毛色のない昔の猫は今までと同じ7色から
+    paintCatPixels((x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); }, withEye(coat, life.puchi ? null : life.eye), life.puchi || walker.home, legs, tail, blink, () => g.clearRect(0, 0, 24, 14));
+  }
+  // v3.4 目の色をかぶせる（eye がない昔の猫・ぷちは柄の目の色のまま）
+  function withEye(coat, eye) {
+    if (eye == null) return coat;
+    if (Array.isArray(eye)) return { ...coat, e: EYES[eye[0]] || coat.e, e2: EYES[eye[1]] || coat.e2 };
+    return { ...coat, e: EYES[eye] || coat.e, e2: undefined };
+  }
+  // v3.3 ドット猫を1ドットずつ塗る（うすいピンクのほっぺ・おなかの影・オッドアイつき）
+  function paintCatPixels(put, coat, collar, legs = 0, tail = 0, blink = false, clear) {
     const pal = { k: '#2a1f1a', o: coat.o, w: '#fffaf2', e: coat.e || '#1b1b1b', h: '#fff', p: '#ff8fb1', s: coat.s, t: coat.t,
-      c: collar ? (coat.collar || '#e63946') : coat.o, b: collar ? '#f6c945' : coat.o };
+      c: collar ? (coat.collar || '#e63946') : coat.o, b: collar ? '#f6c945' : coat.o, r: '#ffb3c8' };
     const pf = PATCH[coat.pat];
-    g.clearRect(0, 0, 24, 14);
-    catRows(legs, tail, blink).forEach((row, y) => [...row].forEach((ch, x) => {
-      const c = ch === 'o' && pf ? (pf(x, y) || 'o') : ch;
-      if (pal[c]) { g.fillStyle = pal[c]; g.fillRect(x, y, 1, 1); }
+    if (clear) clear();
+    const rows = catRows(legs, tail, blink);
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      let c = ch === 'o' && pf ? (pf(x, y) || 'o') : ch;
+      if (c === 'p' && y === 6 && (x === 13 || x === 21)) c = 'r';                 // ほっぺはうすいピンク
+      let col = pal[c];
+      if (!col) return;
+      if (c === 'e' && x >= 18 && coat.e2) col = coat.e2;                          // オッドアイ
+      if ((c === 'o' || c === 's' || c === 't') && y === 11) col = shade(col, 0.86);   // おなかの影
+      put(x, y, col);
     }));
   }
   const rr = (a, b) => a + Math.random() * (b - a);
@@ -2815,20 +3052,23 @@
     paintPlanBtn();
     if (typeof paintPageBtn === 'function') try { paintPageBtn(); } catch (_) {}
     isRevealed = false;
+    applyWide();                                   // v3.4 スロットを元の高さに
+    document.getElementById('card-warn').style.display = 'none';
     const box = document.getElementById('card-box');
     box.classList.remove('revealed');
     document.getElementById('btn-show').style.display = 'block';
     document.getElementById('rate-btns').style.display = 'none';
 
     box.classList.remove('book-card');
+    clkStart(currentCard);                         // v3.2 回答時間
+    paintBadges(currentCard);                      // v3.2 🔴正答率・⚠️要見直し
     if (!currentCard) {
       renderInline();
       celebrateIfDone();
       if (Sync) Sync.flush('done');
       const nextDue = state.cards.filter(c => c.state !== 'new' && !c.suspended).reduce((m, c) => Math.min(m, c.due), Infinity);
       document.getElementById('card-q').textContent = state.cards.length === 0 ? 'カードがありません。📚から追加してください。'
-        : planOn() && PLAN && !PLAN.d ? `📅 今日（Day${PLAN.n}）は計画の期間外です。📅を押して日を選んでください`
-        : planOn() ? `🎉 今日の計画（Day${PLAN ? PLAN.n : ''}）は完了！ おつかれさま`
+        : planOn() ? `🎉 今日の分（復習・新規）は完了！ おつかれさま${PLAN && PLAN.capToday === 0 ? '（日曜は復習だけの日）' : ''}`
         : `🎉 今日の分は完了！ 次の復習：${isFinite(nextDue) ? new Date(nextDue).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '新規カードは明日の午前4時に補充'}`;
       document.getElementById('card-a').textContent = '';
       document.getElementById('ui-fsrs-stat').textContent = 'S:- D:- R:-%';
@@ -2849,9 +3089,31 @@
     }
   }
 
+  function paintBadges(c) {
+    const el = document.getElementById('card-badges'); if (!el) return;
+    const b = [];
+    if (c && c.rate != null && c.rate >= 70) b.push(`<span class="bdg bdg-red" title="正答率70%以上（絶対に落とさない）">🔴${esc(c.rate)}%</span>`);
+    if (c && (c.lapses || 0) >= 8) b.push(`<span class="bdg bdg-warn" title="8回以上忘れたカード">⚠️要見直し</span>`);
+    el.innerHTML = b.join('');
+    el.style.display = b.length ? 'flex' : 'none';
+  }
+
+  // v3.4 確認画面と同じチェック（組合せ表と肢の正誤が合わない など）を、答えを見たときにカードにも出す
+  function paintCardWarn() {
+    const el = document.getElementById('card-warn'), c = currentCard;
+    const r = c && c.src && pmap().get(c.src.b + ':' + c.src.p);
+    const iss = r ? validateProblem(r.p) : [];
+    el.style.display = iss.length ? 'block' : 'none';
+    if (!iss.length) return;
+    el.innerHTML = `⚠️ この問題のデータに気になる点があります：${esc(iss.join('／'))}<br><small>正解の表示がまちがっているかもしれません。タップで確認画面を開けます</small>`;
+    el.onclick = e => { e.stopPropagation(); openReview(c.src.b, c.src.p); };
+  }
   function revealCard() {
     if (!currentCard || isRevealed) return;
     isRevealed = true;
+    clkTick(); CLK.think = CLK.t;                  // v3.2 考えた時間
+    applyWide();                                   // v3.4 スロットを畳んでカードを広く
+    paintCardWarn();                               // v3.4 データの気になる点（答えを見たときだけ。先に出すと正解がわかってしまうため）
     document.getElementById('card-box').classList.add('revealed');
     if (pgInline) { pgiWhich = null; renderInline(); }
     if (currentCard.src) { const a = document.getElementById('card-a'); setTimeout(() => a.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
@@ -2863,15 +3125,40 @@
     });
   }
 
+  // =================== v3.2 回答時間 ===================
+  // カードが出ていて、アプリが表に出ていて、ほかの画面（📚・⚙️など）やボス戦・宇宙選抜が開いていない間だけ数える。
+  // スロット演出中もカードは見えていて読めるので数える（数えないと、演出中に読む人の時間が0秒になる）。
+  // revlog に [.., 考えた時間ms（表示→答えを見る）, 合計ms（表示→評価）] を足す。どちらも上限3分。
+  const TIME_CAP = 180000;
+  const CLK = { id: null, t: 0, last: 0, run: false, think: null };
+  function clkTick() { if (CLK.run) { const n = performance.now(); CLK.t += n - CLK.last; CLK.last = n; } }
+  function clkUpdate() {
+    clkTick();
+    const on = !!currentCard && document.visibilityState === 'visible'
+      && !document.querySelector('.modal-bg.open, .boss-ov, .space-ch');
+    if (on && !CLK.run) { CLK.run = true; CLK.last = performance.now(); } else if (!on) CLK.run = false;
+  }
+  function clkStart(c) {
+    if (c && CLK.id === String(c.id)) { clkUpdate(); return; }    // 同じカードの描き直しでは数え直さない
+    CLK.id = c ? String(c.id) : null; CLK.t = 0; CLK.think = null; CLK.run = false; clkUpdate();
+  }
+  document.addEventListener('visibilitychange', clkUpdate);
+  setInterval(clkUpdate, 1000);
+  const capMs = x => Math.min(TIME_CAP, Math.max(0, Math.round(x)));
+
   // 評価＝カード更新・抽選確定・保存を1トランザクションで
   function rateCard(rating) {
     if (!currentCard || !isRevealed) return;
+    document.getElementById('app').classList.remove('reveal-wide');   // v3.4 演出の前にスロットを戻す
     const now = Date.now();
+    clkTick();
+    const totalMs = capMs(CLK.t), thinkMs = capMs(CLK.think == null ? CLK.t : CLK.think);
+    CLK.id = null;
     const cl = o => JSON.parse(JSON.stringify(o));
-    const entry = { card: cl(currentCard), stats: cl(state.stats), life: cl(state.life), zukan: cl(state.zukan), plan: null, revlogLen: state.revlog.length };
+    const entry = { kind: 'rate', card: cl(currentCard), stats: cl(state.stats), life: cl(state.life), zukan: cl(state.zukan), plan: null, log: [currentCard.id, now] };
 
     state.revlog.push([currentCard.id, now, rating, currentCard.state,
-      currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1]);
+      currentCard.lastReview ? +((now - currentCard.lastReview) / 86400000).toFixed(3) : -1, thinkMs, totalMs]);
     lastRatedId = currentCard.id; lastSib = sibKey(currentCard);
     if (currentCard.state === 'new') state.stats.newToday += 1;
     state.stats.doneToday = (state.stats.doneToday || 0) + 1;
@@ -2882,6 +3169,7 @@
     if (rating === 2) state.stats.hardCount += 1;
 
     entry.plan = triggerSpin();
+    if (state.life.done && !entry.life.done && state.life.result) entry.catId = state.life.result.id;   // v3.3 この回答で12歳を終えた猫
     undoStack.push(entry);
     if (undoStack.length > 5) undoStack.shift();
     state.meta.lifeAt = now;
@@ -2891,16 +3179,143 @@
 
   function undo() {
     const e = undoStack.pop();
-    if (!e) { toast('取り消せる評価がありません'); return; }
+    if (!e) { toast('取り消せる操作がありません'); return; }
+    const now = Date.now();
+    const i = state.cards.findIndex(c => String(c.id) === String(e.card.id));
+    // v3.2 戻したカードには「今」の mod を付ける（先に Drive へ送った「答えた後」の版にマージで負けないように）
+    const back = { ...e.card, mod: now };
+    if (e.kind === 'sus') {                       // ⏸ 休止の取り消し
+      if (i >= 0) state.cards[i] = back; else state.cards.push(back);
+      CLK.id = null; saveState();
+      renderCard(back);
+      toast('↩️ 休止を取り消しました');
+      return;
+    }
     cancelDisplay();
-    const i = state.cards.findIndex(c => c.id === e.card.id);
-    if (i >= 0) state.cards[i] = e.card;
-    state.stats = e.stats; state.life = e.life; state.zukan = e.zukan; state.revlog.length = e.revlogLen; lastRatedId = null;
+    if (i >= 0) state.cards[i] = back;
+    // v3.2 revlog は（カードID・時刻）で1行だけ消し、削除の記録を残す（同期で戻ってこないように）
+    const [lid, lt] = e.log;
+    const k = state.revlog.findIndex(x => String(x[0]) === String(lid) && x[1] === lt);
+    if (k >= 0) state.revlog.splice(k, 1);
+    state.tomb.revlog = state.tomb.revlog || {};
+    state.tomb.revlog[lid + '|' + lt] = now;
+    const keep = { planToday: state.stats.planToday, celebratedDay: e.stats.celebratedDay };
+    state.stats = { ...state.stats, ...keep };
+    recountStats(state, state.stats.base, state.stats.base);   // 集計は revlog から数え直す
+    state.life = e.life; state.zukan = e.zukan; lastRatedId = null;
+    if (e.catId) catsRemove(e.catId);            // v3.3 12歳を終えた直後の取り消し：全猫ログからも消し、削除の記録を残す
     state.lockedPlan = e.plan;                    // 同じ抽選結果を再現（Undoでの引き直し防止）
-    state.meta.lifeAt = Date.now();
+    state.meta.lifeAt = now;
+    CLK.id = null;
     syncShown(); initSlotDOM(); saveState();
     renderCard(i >= 0 ? state.cards[i] : null);
     toast('↩️ 直前の評価を取り消しました');
+  }
+  // v3.2 ⏸ 休止（今のカードを保留にする。↩️で戻せる）
+  function suspendCurrent() {
+    if (!currentCard) return;
+    const c = currentCard;
+    undoStack.push({ kind: 'sus', card: JSON.parse(JSON.stringify(c)) });
+    if (undoStack.length > 5) undoStack.shift();
+    c.suspended = true; c.mod = Date.now();
+    CLK.id = null; saveState();
+    renderCard();
+    toast('⏸ このカードを休止しました（↩️で戻せます。📚のカード一覧の▶️でも再開できます）');
+  }
+
+  // =================== v3.2 📈 負荷ダッシュボード ===================
+  // revlog：[カードID, 時刻, 評価, 評価前の状態, 経過日数, 考えた時間ms, 合計ms]（時間はv3.2から。上限3分）
+  const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+  const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const sec = ms => ms == null ? '—' : `${Math.round(ms / 1000)}秒`;
+  const mins = ms => `${Math.round(ms / 60000)}分`;
+  const pct = (a, n) => n ? `${Math.round(a / n * 100)}%` : '—';
+  function renderDash() {
+    const el = document.getElementById('dash-body');
+    const DAY = 86400000, now = Date.now(), t0 = dayStart(now), N = 14;
+    const byId = new Map(state.cards.map(c => [String(c.id), c]));
+    const subjOf = c => {
+      if (!c) return '（削除済み）';
+      if (planOn()) return qInfo(c).subj;
+      const r = c.src && pmap().get(c.src.b + ':' + c.src.p);
+      return r ? (r.bk.subject || r.bk.title) : 'その他';
+    };
+    const kind = e => e[3] === 'new' ? 'new' : e[3] === 'review' ? 'rev' : 'lrn';
+    const days = Array.from({ length: N }, (_, k) => ({ t: t0 - k * DAY, n: { new: 0, rev: 0, lrn: 0 }, again: 0, ms: 0, timed: 0, all: 0 }));
+    const T = { new: [], rev: [], lrn: [] }, TH = { new: [], rev: [], lrn: [] };
+    const subj = new Map(), S = k => { if (!subj.has(k)) subj.set(k, { all: 0, ms: 0, again: 0, rv: 0, rvOk: 0 }); return subj.get(k); };
+    let rv14 = 0, ok14 = 0, rvAll = 0, okAll = 0;
+    const newGroups = new Map();             // その日はじめて解いた新規：同じ日のそのカードの回答をまとめる
+    state.revlog.forEach(e => {
+      const isRv = e[3] === 'review' && e[4] >= 0 && dayStart(e[1]) > dayStart(e[1] - e[4] * DAY);   // 同じ学習日の再レビューだけ除く
+      if (isRv) { rvAll++; if (e[2] > 1) okAll++; }
+      const di = Math.round((t0 - dayStart(e[1])) / DAY);
+      if (di < 0 || di >= N) return;
+      const d = days[di], k = kind(e), timed = e.length >= 7 && typeof e[6] === 'number';
+      d.n[k]++; d.all++; if (e[2] === 1) d.again++;
+      if (timed) { d.ms += e[6]; d.timed++; T[k].push(e[6]); TH[k].push(e[5]); }
+      const s = S(subjOf(byId.get(String(e[0]))));
+      s.all++; if (timed) s.ms += e[6]; if (e[2] === 1) s.again++;
+      if (isRv) { rv14++; s.rv++; if (e[2] > 1) { ok14++; s.rvOk++; } }
+      const gk = e[0] + '|' + di;
+      if (k === 'new') newGroups.set(gk, { n: 0, ms: 0, timed: true });
+      const g = newGroups.get(gk);
+      if (g) { g.n++; if (timed) g.ms += e[6]; else g.timed = false; }
+    });
+    const ng = [...newGroups.values()];
+    const ngT = ng.filter(g => g.timed).map(g => g.ms);
+    const tgt = state.settings.retention;
+    const today = days[0], wk = days.slice(0, 7), wkTimed = wk.filter(d => d.all && d.timed === d.all);
+    // これからの期日（今日入れたカードまで。新規を入れると、この先はもっと増えます）
+    const fc = Array(31).fill(0);
+    state.cards.forEach(c => {
+      if (c.suspended || c.state === 'new') return;
+      const i = c.due <= now ? 0 : Math.round((dayStart(c.due) - t0) / DAY);
+      if (i >= 0 && i <= 30) fc[i]++;
+    });
+    const dk = todayStr();
+    const rowsDay = days.filter(d => d.all).map(d => {
+      const k = dayKey(d.t + 3600000);
+      return `<tr><td>${k.slice(5).replace('-', '/')}(${DOW[new Date(keyUTC(k)).getUTCDay()]})</td><td>${d.n.new}</td><td>${d.n.rev}</td><td>${d.n.lrn}</td><td>${d.all}</td>
+        <td>${d.timed ? mins(d.ms) + (d.timed < d.all ? '※' : '') : '—'}</td><td>${pct(d.again, d.all)}</td></tr>`;
+    }).join('');
+    const kindRow = (k, name) => `<tr><td>${name}</td><td>${T[k].length}</td><td>${sec(mean(T[k]))}</td><td>${sec(median(T[k]))}</td><td>${sec(median(TH[k]))}</td></tr>`;
+    const subjRows = [...subj].sort((a, b) => b[1].all - a[1].all).map(([k, s]) => `<tr><td>${esc(k)}</td><td>${s.all}</td><td>${s.ms ? mins(s.ms) : '—'}</td><td>${pct(s.again, s.all)}</td><td>${s.rv ? pct(s.rvOk, s.rv) + `（${s.rv}）` : '—'}</td></tr>`).join('');
+    const fcRows = Array.from({ length: 14 }, (_, i) => {
+      const k = keyAdd(dk, i);
+      return `<tr><td>${i ? k.slice(5).replace('-', '/') : '今日'}(${DOW[new Date(keyUTC(k)).getUTCDay()]})</td><td>${fc[i]}</td><td>${capFor(k)}</td></tr>`;
+    }).join('');
+    el.innerHTML = `
+      <div class="dash-h">今日・この1週間</div>
+      <div class="dash-kpi">
+        <div>今日の回答<b>${today.all}</b>新規 ${today.n.new}・復習 ${today.n.rev}</div>
+        <div>今日の学習時間<b>${today.timed ? mins(today.ms) : '—'}</b>${today.timed < today.all ? '※時間なしの回答あり' : '席外し・ボス戦などは除く'}</div>
+        <div>1日平均（直近7日）<b>${wkTimed.length ? mins(mean(wkTimed.map(d => d.ms))) : '—'}</b>時間を記録できた${wkTimed.length}日の平均</div>
+      </div>
+      <div class="dash-h">復習の実際の正解率（目標 ${Math.round(tgt * 100)}%）</div>
+      <div class="dash-kpi">
+        <div>直近14日<b>${pct(ok14, rv14)}</b>${rv14}件</div>
+        <div>これまで全部<b>${pct(okAll, rvAll)}</b>${rvAll}件</div>
+        <div>読み方<b style="font-size:12px;line-height:1.4;">目標より高い＝復習しすぎ／低い＝間隔が長すぎ</b>件数が少ないうちは参考程度</div>
+      </div>
+      <div class="dash-h">1回答あたりの時間（直近14日・3分で打ち切り）</div>
+      <table><thead><tr><th>種類</th><th>件数</th><th>平均</th><th>中央値</th><th>考えた時間<br>（中央値）</th></tr></thead><tbody>
+        ${kindRow('new', '🆕 新規（1回目）')}${kindRow('lrn', '⏳ 学習中・再学習')}${kindRow('rev', '🔁 復習')}</tbody></table>
+      <div class="dash-note">新規1枚あたり（その日のステップ込み）：平均 ${ng.length ? (mean(ng.map(g => g.n))).toFixed(1) : '—'}回答・時間 平均${sec(mean(ngT))}／中央値${sec(median(ngT))}（${ng.length}枚）</div>
+      <div class="dash-h">日ごと（直近14日）</div>
+      <table><thead><tr><th>日</th><th>新規</th><th>復習</th><th>学習中</th><th>計</th><th>時間</th><th>もう一度</th></tr></thead><tbody>${rowsDay || '<tr><td colspan="7">まだ記録がありません</td></tr>'}</tbody></table>
+      <div class="dash-note">※の日は、時間を記録していない回答（v3.1以前）が混ざっています</div>
+      <div class="dash-h">科目ごと（直近14日）</div>
+      <table><thead><tr><th>科目</th><th>回答</th><th>時間</th><th>もう一度</th><th>復習正解率</th></tr></thead><tbody>${subjRows || '<tr><td colspan="5">まだ記録がありません</td></tr>'}</tbody></table>
+      <div class="dash-h">これからの復習（期日の予測）</div>
+      <div class="dash-kpi">
+        <div>7日間<b>${fc.slice(0, 7).reduce((a, b) => a + b, 0)}</b>枚</div>
+        <div>14日間<b>${fc.slice(0, 14).reduce((a, b) => a + b, 0)}</b>枚</div>
+        <div>30日間<b>${fc.slice(0, 30).reduce((a, b) => a + b, 0)}</b>枚</div>
+      </div>
+      <table><thead><tr><th>日</th><th>復習（予測）</th><th>新規の上限</th></tr></thead><tbody>${fcRows}</tbody></table>
+      <div class="dash-note">予測は、今までに入れたカードの分だけです。これから新規を入れると、その分の復習が上乗せされます。<br>
+      ⚠️要見直し（8回以上忘れた）カード：${state.cards.filter(c => !c.suspended && (c.lapses || 0) >= 8).length}枚／⏸休止中：${state.cards.filter(c => c.suspended).length}枚</div>`;
   }
 
   // --- Event Listeners ---
@@ -2916,6 +3331,17 @@
   });
   window.addEventListener('keydown', e => {
     if (document.querySelector('.modal-bg.open')) return;
+    if (e.key === 'Escape' && document.getElementById('disp-pop').classList.contains('open')) { document.getElementById('disp-pop').classList.remove('open'); return; }
+    // v3.2 条文・お祝い・ボス戦・宇宙選抜が出ているときは、下のカードにキーを渡さない（Escで閉じる）
+    const lawOpen = document.getElementById('law-pop').classList.contains('open');
+    const cel = document.getElementById('celebrate');
+    const celOpen = cel.style.display === 'flex';
+    if (lawOpen || celOpen || document.querySelector('.boss-ov, .space-ch')) {
+      if (e.key === 'Escape') { if (lawOpen) document.getElementById('law-pop').classList.remove('open'); else if (celOpen) cel.style.display = 'none'; }
+      if (e.code === 'Space') e.preventDefault();
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (e.code === 'Space') { e.preventDefault(); revealCard(); }
     if (isRevealed && ['1', '2', '3', '4'].includes(e.key)) rateCard(Number(e.key));
     if (e.key === 'z' || e.key === 'Z') undo();
@@ -2928,6 +3354,7 @@
   });
 
   document.getElementById('btn-probs').onclick = () => openModal('modal-probs');
+  document.getElementById('btn-dash').onclick = () => { renderDash(); openModal('modal-dash'); };
   document.getElementById('btn-mute').onclick = e => {
     muted = !muted;
     e.target.textContent = muted ? '🔇' : '🔊';
@@ -3049,7 +3476,7 @@
     if (STORE === 'idb') {
       try { for (const k of await IDB.keys()) if (String(k).startsWith('corrupt_')) corrupt[k] = await IDB.get(k); } catch (_) {}
     }
-    const o = { ...state, format: 'cat-anki-backup', backupVer: 3, exportedAt: new Date().toISOString(), _note: '紙面画像（PDF画像）と条文（e-Gov）は含まれません。各端末で読み込み直してください', _corrupt: corrupt };
+    const o = { ...state, catsLog: CATS, format: 'cat-anki-backup', backupVer: 4, exportedAt: new Date().toISOString(), _note: '紙面画像（PDF画像）と条文（e-Gov）は含まれません。各端末で読み込み直してください', _corrupt: corrupt };
     delete o.booksSplit;
     const blob = new Blob([JSON.stringify(o)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -3100,8 +3527,11 @@
       const ck = checkBackup(s), r = ck.rep;
       const issues = [r.dup && `カードIDの重複 ${r.dup}件（新しい方を残します）`, r.num && `数値がおかしいカード ${r.num}枚（直します）`,
         r.log && `読めない復習ログ ${r.log}件（除きます）`, r.orphan && `元の問題が見つからないカード ${r.orphan}枚（そのまま残します）`].filter(Boolean);
-      if (!confirm(`カード${ck.cards.length}枚・問題集${(s.books || []).length}冊・図鑑${(s.zukan || []).length}件で、今のデータを上書きします。\n${issues.length ? '\n点検の結果：\n・' + issues.join('\n・') + '\n' : '\n点検の結果：問題なし\n'}\n（紙面画像と条文は、この端末のものがそのまま残ります）\nよろしいですか？`)) return;
+      if (!confirm(`カード${ck.cards.length}枚・問題集${(s.books || []).length}冊・図鑑${(s.zukan || []).length}件で、今のデータを上書きします。\n（全猫ログは上書きせず、バックアップの${Array.isArray(s.catsLog) ? s.catsLog.length : 0}匹と今の${CATS.length}匹を合わせます）\n${issues.length ? '\n点検の結果：\n・' + issues.join('\n・') + '\n' : '\n点検の結果：問題なし\n'}\n（紙面画像と条文は、この端末のものがそのまま残ります）\nよろしいですか？`)) return;
       s.cards = ck.cards; s.revlog = ck.revlog;
+      const catsIn = Array.isArray(s.catsLog) ? s.catsLog : [];          // v3.3 古いバックアップには無い → 空として扱う
+      const catsMerged = mergeCats(CATS, catsIn, (s.tomb || {}).cats);
+      delete s.catsLog;
       delete s._corrupt; delete s._note; delete s.format; delete s.backupVer; delete s.exportedAt; delete s.booksSplit;
       s.meta = { lifeAt: Date.now(), settingsAt: Date.now() };   // 同期のとき、復元した猫生・設定を優先
       try {
@@ -3114,11 +3544,13 @@
           // 問題集は main に入れたまま書く。次の起動で、検証つきの移行が自動で走って分けて保存される
           await IDB.set('main', { at: Date.now(), raw });
           const back = await IDB.get('main'); if (!back || back.raw !== raw) throw new Error('書き込み確認に失敗');
+          await IDB.set('cats_log', { v: 1, at: Date.now(), list: catsMerged });
           await IDB.del('split_info');
         } else {
           localStorage.setItem(STORAGE_KEY + '_before_restore', prev);
           localStorage.setItem(STORAGE_KEY, raw);
           localStorage.setItem(STORAGE_KEY + '_at', String(Date.now()));
+          try { localStorage.setItem(CATS_LS, JSON.stringify(catsMerged)); } catch (_) {}
         }
         try { const sm = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); sm.files = {}; sm.dirtyBooks = {}; sm.dirtyAll = true; sm.restored = Date.now(); localStorage.setItem(SYNC_KEY, JSON.stringify(sm)); } catch (_) {}
         location.reload();
@@ -3129,7 +3561,7 @@
   document.getElementById('btn-fsrs').onclick = () => {
     const s = state.settings;
     document.getElementById('set-ret').value = s.retention;
-    document.getElementById('set-newcap').value = s.newCap;
+    document.querySelectorAll('.set-dow').forEach(x => { x.value = (s.newCapByDow || [])[Number(x.dataset.dow)] ?? s.newCap; });
     document.getElementById('set-lsteps').value = s.lSteps.join(', ');
     document.getElementById('set-rsteps').value = s.rSteps.join(', ');
     document.getElementById('set-maxivl').value = s.maxInterval;
@@ -3156,7 +3588,9 @@
   };
   document.getElementById('btn-save-fsrs').onclick = () => {
     state.settings.retention = Math.min(0.99, Math.max(0.70, Number(document.getElementById('set-ret').value) || 0.90));
-    state.settings.newCap = Math.max(1, Number(document.getElementById('set-newcap').value) || 20);
+    const dow = [...document.querySelectorAll('.set-dow')].sort((a, b) => a.dataset.dow - b.dataset.dow).map(x => Math.max(0, Math.min(500, Math.round(Number(x.value) || 0))));
+    state.settings.newCapByDow = dow;
+    state.settings.newCap = Math.max(1, dow[1] || Math.max(...dow) || 1);   // 前のバージョン用（月曜の値）
     state.settings.lSteps = document.getElementById('set-lsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
     state.settings.rSteps = document.getElementById('set-rsteps').value.split(',').map(x => parseInt(x, 10)).filter(x => x > 0);
     state.settings.maxInterval = Math.max(30, Number(document.getElementById('set-maxivl').value) || 36500);
@@ -3167,7 +3601,9 @@
     };
     state.settings.fxLevel = Number(document.getElementById('set-fx').value);
     state.meta.settingsAt = Date.now();
+    state.stats.planToday = estimatePlan();
     saveState();
+    if (!isRevealed) renderCard(); else paintPlanBtn();
     document.getElementById('modal-fsrs').classList.remove('open');
   };
 
@@ -3598,9 +4034,9 @@
   }
   const zkey = z => z.id || `${z.num}|${z.date}|${z.total}|${z.rank}`;
   // 図鑑：両方を合わせて重複を除く（新しい記録は id・at つき。古い記録は 回・日付・総合・順位 で見分ける）
-  function mergeZukan(A, B) {
+  function mergeZukan(A, B, tombCats) {
     const seen = new Set(), out = [];
-    [...(A || []), ...(B || [])].forEach(z => { const k = zkey(z); if (!seen.has(k)) { seen.add(k); out.push(z); } });
+    [...(A || []), ...(B || [])].forEach(z => { const k = zkey(z); if (tombCats && tombCats[k]) return; if (!seen.has(k)) { seen.add(k); out.push(z); } });   // v3.3 取り消した猫は戻さない
     const withAt = out.filter(z => z.at).sort((x, y) => y.at - x.at), old = out.filter(z => !z.at);
     return [...withAt, ...old].slice(0, ZUKAN_MAX);
   }
@@ -3630,7 +4066,7 @@
     let useR = false; for (let i = 0; i < ls.length; i++) { if (rs[i] !== ls[i]) { useR = rs[i] > ls[i]; break; } }
     if (useR && R.life) { M.life = R.life; M.lockedPlan = R.lockedPlan || null; M.stats = { ...M.stats, planToday: (R.stats || {}).planToday, celebratedDay: (R.stats || {}).celebratedDay }; }
     // 図鑑：両方を合わせる
-    M.zukan = mergeZukan(L.zukan, R.zukan);
+    M.zukan = mergeZukan(L.zukan, R.zukan, mergeTomb(L.tomb, R.tomb).cats);
     // 設定：最後に変えた側
     if ((rm.settingsAt || 0) > (lm.settingsAt || 0)) M.settings = { ...M.settings, ...R.settings };
     // v2.2 計画：最後に変えた側
@@ -3674,17 +4110,17 @@
     M.cards = M.cards.filter(c => c.src || byQ.get(String(c.q).trim()) === c);
     // 復習ログ：両方を合わせる
     const seen = new Set(), log = [];
-    [...(L.revlog || []), ...(R.revlog || [])].forEach(e => { const k = e[0] + '|' + e[1]; if (!seen.has(k)) { seen.add(k); log.push(e); } });
+    [...(L.revlog || []), ...(R.revlog || [])].forEach(e => { const k = e[0] + '|' + e[1]; if (tomb.revlog[k]) return; if (!seen.has(k)) { seen.add(k); log.push(e); } });   // v3.2 取り消した回答は戻さない
     M.revlog = log.sort((a, b) => a[1] - b[1]);
     // 集計：revlog から数え直す
     recountStats(M, (L.stats || {}).base, (R.stats || {}).base);
     return M;
   }
   function mergeTomb(A, B) {
-    const tomb = { cards: {}, books: {} };
+    const tomb = { cards: {}, books: {}, revlog: {}, cats: {} };
     [A, B].forEach(t => {
       if (!t) return;
-      ['cards', 'books'].forEach(k => Object.entries(t[k] || {}).forEach(([id, ts]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, ts); }));
+      ['cards', 'books', 'revlog', 'cats'].forEach(k => Object.entries(t[k] || {}).forEach(([id, ts]) => { tomb[k][id] = Math.max(tomb[k][id] || 0, ts); }));
     });
     return tomb;
   }
@@ -3709,7 +4145,7 @@
     const bookName = id => 'book_' + String(id).replace(/[^\w.-]/g, '_') + '.json';
 
     function paint() {
-      const st = !meta.connected ? 'off' : busy ? 'busy' : !hasToken() ? 'need' : (meta.dirty || Object.keys(meta.dirtyBooks).length) ? 'dirty' : 'ok';
+      const st = !meta.connected ? 'off' : busy ? 'busy' : !hasToken() ? 'need' : (meta.dirty || meta.catsDirty || Object.keys(meta.dirtyBooks).length) ? 'dirty' : 'ok';
       const b = document.getElementById('btn-cloud');
       if (b) {
         b.dataset.st = st;
@@ -3803,6 +4239,7 @@
       if (lifeChanged && state.life.done) showResultModal();
     }
     async function syncOnce() {
+      const wasDirtyAll = !!meta.dirtyAll;            // v3.3 本の手順で下ろす前に覚えておく（全猫ログでも使う）
       const files = await listFiles();
       const progs = files.filter(f => f.name === 'progress.json').sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)));
       const prog = progs[0] || null;
@@ -3818,7 +4255,7 @@
       if (prog) rp = await download(prog.id);
       const rs = rp && rp.state && Array.isArray(rp.state.cards) ? rp.state : null;
       const progVer = fver(prog);
-      if (rp && (rp.schema || 1) < 2 && meta.sawSchema2) toast('⚠️ 古いバージョンのアプリが同期したようです。パソコンとiPhoneの両方を最新にしてください');
+      if (rp && (rp.schema || 1) < 3 && meta.sawSchema3) toast('⚠️ 古いバージョン（v3.1以前）のアプリが同期したようです。パソコンとiPhoneの両方をv3.2にしてください（古いままだと、計画が日付固定で動いたり、取り消した回答が戻ったりします）');
       const tomb = mergeTomb(state.tomb, rs && rs.tomb);
       const legacy = rs && Array.isArray(rs.books) ? rs.books : [];
       // ③ 本：Drive 側が変わった本だけ読み、手元で変わった本だけ送る
@@ -3855,6 +4292,28 @@
       Object.keys(meta.dirtyBooks).forEach(id => { if (!ids.has(id) && !bookFiles.has(id)) delete meta.dirtyBooks[id]; });   // Driveにもない削除済みの本
       meta.dirtyAll = false;
       if (booksChanged) { PMAP = null; if (document.getElementById('modal-deck').classList.contains('open')) renderBooks(); }
+      // ③' v3.3 全猫ログ（cats_log.json）：Drive側が変わったときだけ読み、合わせて、変わっていれば書く
+      {
+        const name = 'cats_log.json';
+        const cf = files.filter(f => f.name === name || (f.appProperties && f.appProperties.kind === 'cats_log')).sort((a, b) => String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0] || null;
+        const known = meta.files[name];
+        let remote = null;
+        if (cf && (!known || known.ver !== fver(cf) || meta.catsDirty || wasDirtyAll)) {
+          const j = await download(cf.id); remote = j && Array.isArray(j.cats) ? j.cats : [];
+          // ファイル側の削除記録も取り込む（進捗ファイルが古い端末から来ても、消した猫が戻らないように）
+          Object.entries((j && j.tomb) || {}).forEach(([k, ts]) => { tomb.cats[k] = Math.max(tomb.cats[k] || 0, ts); state.tomb.cats = state.tomb.cats || {}; state.tomb.cats[k] = Math.max(state.tomb.cats[k] || 0, ts); });
+        }
+        if (cf) meta.files[name] = { id: cf.id, ver: fver(cf) };
+        const merged = mergeCats(CATS, remote || [], tomb.cats);
+        const changedLocal = JSON.stringify(merged) !== JSON.stringify(CATS);
+        if (changedLocal) { CATS = merged; saveCats(); }
+        const need = wasDirtyAll || meta.catsDirty || (!cf && CATS.length) || (remote && JSON.stringify(merged) !== JSON.stringify(remote));
+        if (need) {
+          const res = await upload(name, { kind: 'cats_log' }, JSON.stringify({ format: 'cat-anki-cats', schema: 1, savedAt: new Date().toISOString(), count: CATS.length, tomb: tomb.cats, cats: CATS }), cf ? meta.files[name] : null);
+          meta.files[name] = { id: res.id, ver: fver(res) };
+        }
+        meta.catsDirty = false; put();
+      }
       // ④ 進捗を合わせて保存
       const myGen = gen;
       if (rs) {
@@ -3862,12 +4321,12 @@
         if (JSON.stringify(progressOnly(merged)) !== JSON.stringify(progressOnly(state)) || booksChanged) applyMerged(merged);
       } else if (booksChanged) applyMerged(mergeStates(state, { ...progressOnly(state), books: [] }));
       const po = progressOnly(state);
-      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 2, savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
-      if (!rs || legacy.length || (rp.schema || 1) < 2 || JSON.stringify(po) !== JSON.stringify(progressOnly(rs))) {
+      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 3, app: 'v3.4', savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
+      if (!rs || legacy.length || (rp.schema || 1) < 3 || JSON.stringify(po) !== JSON.stringify(progressOnly(rs))) {
         const res = await upload('progress.json', { kind: 'progress' }, text, prog ? { id: prog.id, ver: progVer } : null);
         meta.files['progress.json'] = { id: res.id, ver: fver(res) };
       }
-      meta.sawSchema2 = true;
+      meta.sawSchema2 = true; meta.sawSchema3 = true;
       if (gen === myGen) meta.dirty = false;
       meta.lastSync = Date.now(); put();
     }
@@ -3898,7 +4357,8 @@
       schedule(90000);                                    // 操作が止まって1分半たったら送る
     }
     function bookDirty(id) { meta.dirtyBooks[String(id)] = true; put(); markDirty(); }
-    function flush(reason) { if (meta.connected && (meta.dirty || Object.keys(meta.dirtyBooks).length)) sync(reason); }
+    function catsDirty() { meta.catsDirty = true; put(); markDirty(); }          // v3.3 猫が12歳を終えた・取り消した
+    function flush(reason) { if (meta.connected && (meta.dirty || meta.catsDirty || Object.keys(meta.dirtyBooks).length)) sync(reason); }
     function ratedOne() { if (++rated % 15 === 0) flush('rated'); }  // 15枚ごとにも送る
     function boot() {
       paint();
@@ -3920,10 +4380,11 @@
       setInterval(paint, 60000);                          // ログイン期限の表示を更新
     }
     function tap() { if (!meta.connected || !hasToken()) login(); else sync('manual'); }
-    return { boot, login, logout, sync, flush, markDirty, bookDirty, ratedOne, tap, paint };
+    return { boot, login, logout, sync, flush, markDirty, bookDirty, catsDirty, ratedOne, tap, paint };
   })();
   window.__catAnkiMerge = mergeStates;   // 動作テスト用
   window.__catAnkiSync = Sync;
+  window.__catAnkiTest = { st: () => state, planState, previewSchedule, rateCard, revealCard, undo, suspendCurrent, cur: () => currentCard, capFor, allocate, cats: () => CATS, mergeCats, catPixels: (i, home = true, legs = 0, eye = null) => { const out = []; paintCatPixels((x, y, c) => out.push([x, y, c]), i === 'puchi' ? PUCHI_COAT : withEye(COATS[i], eye), home, legs); return out; }, rollEye };   // v3.2 動作テスト用
 
   // =================== v2.3 紙面画像（問題・解説ページのAVIF） ===================
   // 画像は学習データとは別のIndexedDB（cat_life_pages / img）に、キー「本のID:PDFページ」で保存。同期・バックアップには入れない。
@@ -4104,7 +4565,47 @@
   document.getElementById('pgi-zi').onclick = () => pgiSetZoom(pgiZoom + 0.5);
   document.getElementById('pgi-zo').onclick = () => pgiSetZoom(pgiZoom - 0.5);
   document.getElementById('pgi-big').onclick = () => openPages(pgiWhich || (isRevealed ? 'a' : 'q'));
-  document.getElementById('pgi-close').onclick = () => { pgInline = false; try { localStorage.setItem('cat_anki_pginline', ''); } catch (_) {} renderInline(); };
+  document.getElementById('pgi-close').onclick = () => { pgInline = false; try { localStorage.setItem('cat_anki_pginline', ''); } catch (_) {} renderInline(); applyWide(); };
+
+  // =================== v3.4 表示の設定（端末ごと・localStorage。同期しない） ===================
+  const DISP_KEY = 'cat_anki_disp';
+  const DISP_DEF = { fs: 15, lh: 1.75, brA: true, brQ: false, wide: true };
+  let DISP = { ...DISP_DEF };
+  try { DISP = { ...DISP_DEF, ...(JSON.parse(localStorage.getItem(DISP_KEY) || '{}') || {}) }; } catch (_) {}
+  const FS_OPTS = [[13, '小'], [15, '標準'], [17, '大'], [19, '特大']];
+  const LH_OPTS = [[1.5, 'せまめ'], [1.75, '標準'], [2.0, '広め']];
+  function applyDisp() {
+    const r = document.documentElement.style;
+    r.setProperty('--card-fs', (Number(DISP.fs) || 15) + 'px');
+    r.setProperty('--card-lh', String(Number(DISP.lh) || 1.75));
+    applyWide();
+  }
+  // 答えを見ている間だけ、スロットを畳んでカードを広くする（猫の帯は残す。紙面をカードの上に出しているときは畳まない）
+  function applyWide() {
+    let on = false;
+    try { on = !!DISP.wide && isRevealed && !!currentCard && !(pgInline && cardPages(currentCard)); } catch (_) {}
+    document.getElementById('app').classList.toggle('reveal-wide', on);
+  }
+  function setDisp(k, v) {
+    DISP[k] = v;
+    try { localStorage.setItem(DISP_KEY, JSON.stringify(DISP)); } catch (_) {}
+    applyDisp();
+    try { if (currentCard) paintCardText(); } catch (_) {}
+    renderDispPop();
+  }
+  function renderDispPop() {
+    const el = document.getElementById('dp-body'); if (!el) return;
+    const btns = (k, opts) => opts.map(([v, n]) => `<button class="pg-tab ${Number(DISP[k]) === v ? 'on' : ''}" data-dk="${k}" data-dv="${v}">${n}</button>`).join('');
+    el.innerHTML = `
+      <div class="dp-row"><span>文字サイズ</span>${btns('fs', FS_OPTS)}</div>
+      <div class="dp-row"><span>行間</span>${btns('lh', LH_OPTS)}</div>
+      <div class="dp-row"><span>「。」で改行</span><label><input type="checkbox" data-dc="brA" ${DISP.brA ? 'checked' : ''}>解説</label><label><input type="checkbox" data-dc="brQ" ${DISP.brQ ? 'checked' : ''}>問題文</label></div>
+      <div class="dp-row"><span>答えを見たら</span><label><input type="checkbox" data-dc="wide" ${DISP.wide ? 'checked' : ''}>スロットを畳んでカードを広く（猫は残る）</label></div>`;
+    el.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => setDisp(b.dataset.dk, Number(b.dataset.dv)));
+    el.querySelectorAll('[data-dc]').forEach(x => x.onchange = () => setDisp(x.dataset.dc, x.checked));
+  }
+  document.getElementById('dp-close').onclick = () => document.getElementById('disp-pop').classList.remove('open');
+
 
   // =================== v3.0 条文（e-Gov法令XML） ===================
   // 法律は別のIndexedDB（cat_life_laws / law）に「法律名」で保存。同期・バックアップには入れない（端末ごとに取り込む）。
@@ -4307,8 +4808,33 @@
   // 問題集のカードは「本のID:問題ID」ごと、手入力カードはカードごとに保存。同じ問題の肢カードでは、問題文のマークを共有する。
   const markKey = c => c ? (c.src ? 'b:' + c.src.b + ':' + c.src.p : 'c:' + c.id) : null;
   const MK_CLASS = { y: 'mk-y', g: 'mk-g', b: 'mk-b', p: 'mk-p' };
-  function markedHtml(text, list, f, lctx) {
-    const lk = lctx ? (t => lawLinkify(t, lctx)) : esc;
+  // v3.4 「。」のあとの改行位置（その文字の前に改行を入れる位置）。閉じ括弧が続くときは括弧の後ろ。末尾・すでに改行がある所には入れない
+  // ・「（〜。）。」のように括弧のあとにまた「。」が続くときは、まとめて最後の「。」の後ろ
+  // ・「〜。」と／「〜。」の のように、閉じ括弧のすぐ後ろに助詞が続くときは、文の途中なので改行しない
+  const SB_CLOSE = '」』）)', SB_CONT = 'とのをがはもにでやかへ';
+  function sentBreaks(text) {
+    const set = new Set();
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] !== '。') continue;
+      let j = i + 1, closed = false;
+      while (j < text.length && (SB_CLOSE.includes(text[j]) || text[j] === '。')) { if (SB_CLOSE.includes(text[j])) closed = true; else closed = false; j++; }
+      if (j >= text.length || text[j] === '\n' || text[j] === '\r') continue;
+      if (/^[ \t　]*(\n|$)/.test(text.slice(j, j + 8))) continue;      // 空白のあと改行・末尾
+      if (closed && SB_CONT.includes(text[j])) continue;                // 「〜。」と… は文の途中
+      set.add(j);
+    }
+    return set;
+  }
+  // テキストそのものは変えず、描くときだけ <span class="sbr"> を挟む（蛍光ペンの indexOf・条文リンクはそのまま動く）
+  function markedHtml(text, list, f, lctx, brk) {
+    const lk0 = lctx ? (t => lawLinkify(t, lctx)) : esc;
+    const B = brk ? sentBreaks(text) : null;
+    const lk = (t, at) => {
+      if (!B || !B.size) return lk0(t);
+      let out = '', p = 0;
+      for (let i = 0; i < t.length; i++) if (B.has(at + i)) { out += lk0(t.slice(p, i)) + '<span class="sbr"></span>'; p = i; }
+      return out + lk0(t.slice(p));
+    };
     const rs = [];
     list.forEach((m, i) => {
       if (m.f !== f || !m.t) return;
@@ -4319,17 +4845,21 @@
     let out = '', pos = 0;
     rs.forEach(r => {
       if (r.s < pos) return;                 // 重なりは先のマークを優先
-      out += lk(text.slice(pos, r.s)) + `<mark class="mk ${MK_CLASS[r.c] || 'mk-y'}" data-mi="${r.i}">${lk(text.slice(r.s, r.e))}</mark>`;
+      out += lk(text.slice(pos, r.s), pos) + `<mark class="mk ${MK_CLASS[r.c] || 'mk-y'}" data-mi="${r.i}">${lk(text.slice(r.s, r.e), r.s)}</mark>`;
       pos = r.e;
     });
-    return out + lk(text.slice(pos));
+    return out + lk(text.slice(pos), pos);
   }
+  const JDG_RE = /(⭕ 正しい|❌ 誤っている|⚠️ 解答不能（法改正等）)/g;
+  const JDG_CLS = { '⭕': 'jdg-o', '❌': 'jdg-x', '⚠': 'jdg-v' };
   function paintCardText() {
     const c = currentCard; if (!c) return;
     const k = markKey(c), list = ((state.marks || {})[k] || {}).list || [];
     const def = defaultLaw(c);
-    document.getElementById('card-q').innerHTML = markedHtml(cq(c), list, 'q', { def, last: null });
-    document.getElementById('card-a').innerHTML = markedHtml(ca(c), list, 'a', { def, last: null });
+    document.getElementById('card-q').innerHTML = markedHtml(cq(c), list, 'q', { def, last: null }, DISP.brQ);
+    let ah = markedHtml(ca(c), list, 'a', { def, last: null }, DISP.brA);
+    if (c.src) ah = ah.replace(JDG_RE, m => `<span class="jdg ${JDG_CLS[m[0]] || 'jdg-v'}">${m}</span>`);   // v3.4 判定を見出しに（文字は変えない）
+    document.getElementById('card-a').innerHTML = ah;
   }
   let mkSel = null, mkDel = null;
   const mkBar = document.getElementById('mk-bar');
@@ -4342,7 +4872,9 @@
   document.addEventListener('selectionchange', () => {
     if (mkDel) return;
     const s = window.getSelection();
-    const t = s && s.rangeCount ? String(s).replace(/\s+$/, '').replace(/^\s+/, '') : '';
+    // v3.4 選んだ文字はテキストノードからそのまま取る（改行用の要素で余分な改行がまざらないように）
+    let raw = ''; try { raw = s && s.rangeCount && !s.isCollapsed ? s.getRangeAt(0).cloneContents().textContent : ''; } catch (_) { raw = String(s || ''); }
+    const t = raw.replace(/\s+$/, '').replace(/^\s+/, '');
     let f = null;
     if (t && currentCard) {
       const r = s.getRangeAt(0), el = n => n && (n.nodeType === 1 ? n : n.parentElement);
@@ -4420,12 +4952,23 @@
     eb.style.cssText = 'width:24px;height:22px;font-size:11px;';
     eb.onclick = () => { if (currentCard && editCard(currentCard)) paintCardText(); };
     document.getElementById('ui-fsrs-stat').after(eb);
+    const sb = document.createElement('button');      // v3.2 ⏸ 休止（↩️で取り消せる）
+    sb.className = 'icon-btn'; sb.id = 'btn-sus'; sb.textContent = '⏸'; sb.title = 'このカードを休止する（↩️で戻せる）';
+    sb.style.cssText = 'width:24px;height:22px;font-size:11px;margin-left:4px;';
+    sb.onclick = suspendCurrent;
+    eb.after(sb);
     const pb = document.createElement('button');
     pb.className = 'icon-btn'; pb.id = 'btn-page'; pb.textContent = '📄'; pb.title = '紙面を見る';
     pb.style.cssText = 'width:30px;height:22px;font-size:12px;margin-left:4px;';
-    pb.onclick = () => { pgInline = !pgInline; try { localStorage.setItem('cat_anki_pginline', pgInline ? '1' : ''); } catch (_) {} pgiWhich = null; renderInline(); };
+    pb.onclick = () => { pgInline = !pgInline; try { localStorage.setItem('cat_anki_pginline', pgInline ? '1' : ''); } catch (_) {} pgiWhich = null; renderInline(); applyWide(); };
     eb.after(pb);
+    const ab = document.createElement('button');      // v3.4 Aa 表示の設定
+    ab.className = 'icon-btn'; ab.id = 'btn-disp'; ab.textContent = 'Aa'; ab.title = '文字サイズ・行間・改行（この端末だけ）';
+    ab.style.cssText = 'width:28px;height:22px;font-size:11px;font-weight:800;margin-left:4px;';
+    ab.onclick = () => { const p = document.getElementById('disp-pop'); p.classList.toggle('open'); renderDispPop(); };
+    eb.before(ab);
   })();
+  applyDisp();
   loadPageIndex();
   loadLaws();
   paintTagBtn();
