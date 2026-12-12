@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>猫人生スロット ANKI v3.4</title>
+<title>猫人生スロット ANKI v3.5</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root {
@@ -548,7 +548,7 @@
   mark.mk { color: #111; border-radius: 3px; padding: 0 1px; cursor: pointer; }
   mark.mk-y { background: #fde047; } mark.mk-g { background: #86efac; } mark.mk-b { background: #93c5fd; } mark.mk-p { background: #f9a8d4; }
   mark.mk.sel { outline: 2px solid #fff; }
-  #mk-bar { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 70; display: none; gap: 6px; align-items: center;
+  #mk-bar { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 90; display: none; gap: 6px; align-items: center;
     background: #111827; border: 1px solid #475569; border-radius: 12px; padding: 6px 8px; box-shadow: 0 6px 24px rgba(0,0,0,.6); }
   #mk-bar.open { display: flex; }
   #mk-bar button { border: 1px solid #374151; border-radius: 8px; height: 34px; min-width: 38px; font-size: 13px; font-weight: 800; cursor: pointer; color: #111; }
@@ -609,6 +609,14 @@
   .dp-row .pg-tab { padding: 5px 10px; }
   .dp-row label { display: flex; align-items: center; gap: 4px; color: #e5e7eb; font-size: 12px; }
   .dp-row input { width: auto; }
+  /* --- v3.5 マーカーの見返し --- */
+  #modal-marks .modal { max-width: 620px; height: 92dvh; max-height: 92dvh; }
+  .mks-bar { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .mks-item { border: 1px solid #26324d; border-radius: 10px; padding: 8px 10px; margin-top: 8px; background: #0d1322; }
+  .mks-src { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 6px; }
+  .mks-src button { padding: 1px 8px; font-size: 11px; }
+  .mks-tx { font-size: var(--card-fs); line-height: var(--card-lh); color: #e5e7eb; white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+  .mks-tx + .mks-tx { border-top: 1px dashed #26324d; margin-top: 6px; padding-top: 6px; }
   /* --- v3.2 バッジ・ダッシュボード --- */
   #card-badges { display: none; justify-content: flex-end; gap: 4px; margin-bottom: 4px; flex-shrink: 0; }
   .bdg { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 99px; line-height: 18px; }
@@ -944,6 +952,14 @@
   <div class="modal">
     <div class="modal-h"><span id="rv-title">📖 確認画面</span><button class="close-btn" id="rv-close">閉じる</button></div>
     <div class="modal-b" id="rv-body"></div>
+  </div>
+</div>
+
+<!-- Modal: Marks (v3.5) -->
+<div class="modal-bg" id="modal-marks">
+  <div class="modal">
+    <div class="modal-h"><span id="mks-title">🖍 マーカーの見返し</span><button class="close-btn" data-close>閉じる</button></div>
+    <div class="modal-b" id="mks-body"></div>
   </div>
 </div>
 
@@ -4321,7 +4337,7 @@
         if (JSON.stringify(progressOnly(merged)) !== JSON.stringify(progressOnly(state)) || booksChanged) applyMerged(merged);
       } else if (booksChanged) applyMerged(mergeStates(state, { ...progressOnly(state), books: [] }));
       const po = progressOnly(state);
-      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 3, app: 'v3.4', savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
+      const text = JSON.stringify({ format: 'cat-anki-sync', schema: 3, app: 'v3.5', savedAt: new Date().toISOString(), booksVer: Object.fromEntries(state.books.map(b => [b.id, b.rev || b.importedAt || 0])), state: po });
       if (!rs || legacy.length || (rp.schema || 1) < 3 || JSON.stringify(po) !== JSON.stringify(progressOnly(rs))) {
         const res = await upload('progress.json', { kind: 'progress' }, text, prog ? { id: prog.id, ver: progVer } : null);
         meta.files['progress.json'] = { id: res.id, ver: fver(res) };
@@ -4776,7 +4792,14 @@
     const n = Number(key.split('-')[0]);
     return l.order.find(k => k.includes(':') && (([a, b]) => n >= a && n <= b)(k.split(':').map(Number))) || null;
   }
-  function openLaw(lawName, key, kou) {
+  const lawMarkKey = (name, k) => `law:${name}:${k}`;    // v3.5 条文の蛍光ペン（state.marks に、問題と同じ形で入る）
+  function rerenderLaw() {
+    if (!LP) return;
+    const b = document.getElementById('lp-body'), st = b.scrollTop;
+    openLaw(LP.l.name, LP.k, LP.kou, true);
+    b.scrollTop = st;
+  }
+  function openLaw(lawName, key, kou, keep) {
     const pop = document.getElementById('law-pop'), body = document.getElementById('lp-body'), tt = document.getElementById('lp-tt');
     pop.classList.add('open');
     const label = key.replace(/-/g, 'の') + '条';
@@ -4794,8 +4817,11 @@
     if (!k) { LP = null; tt.textContent = `⚖️ ${lawName} ${label}`; body.innerHTML = 'この条は見つかりませんでした（削除された条や、附則の条かもしれません）'; return; }
     LP = { l, k, kou };
     const a = l.arts[k];
+    const mk = ((state.marks || {})[lawMarkKey(l.name, k)] || {}).list || [];
     tt.textContent = `⚖️ ${l.name} ${a.ti || label}`;
-    body.innerHTML = (a.c ? `<div class="lp-cap">${esc(a.c)}</div>` : '') + a.ps.map(p => `<div class="lp-p ${kou && p.n === kou ? 'hit' : ''}">${p.lines.map((x, i) => `<div class="lp-l ${x.lv === 1 ? 'it' : x.lv >= 2 ? 'it2' : ''}">${i === 0 && p === a.ps[0] ? `<b>${esc(a.ti)}</b>　` : ''}${esc(i === 0 && p === a.ps[0] ? x.t.replace(/^　/, '') : x.t)}</div>`).join('')}</div>`).join('');
+    // 本文は <span class="lp-tx"> に入れて、蛍光ペンはその中だけで探す（条の見出しは別）
+    body.innerHTML = (a.c ? `<div class="lp-cap">${esc(a.c)}</div>` : '') + a.ps.map(p => `<div class="lp-p ${kou && p.n === kou ? 'hit' : ''}">${p.lines.map((x, i) => `<div class="lp-l ${x.lv === 1 ? 'it' : x.lv >= 2 ? 'it2' : ''}">${i === 0 && p === a.ps[0] ? `<b>${esc(a.ti)}</b>　` : ''}<span class="lp-tx">${markedHtml(i === 0 && p === a.ps[0] ? x.t.replace(/^　/, '') : x.t, mk, 'l', null, false)}</span></div>`).join('')}</div>`).join('');
+    if (keep) return;
     body.scrollTop = 0;
     const hit = body.querySelector('.lp-p.hit'); if (hit) setTimeout(() => hit.scrollIntoView({ block: 'center' }), 30);
   }
@@ -4882,22 +4908,42 @@
       const b = el(r.endContainer) && el(r.endContainer).closest('#card-q, #card-a');
       if (a && a === b) f = a.id === 'card-q' ? 'q' : 'a';
     }
-    if (f && t.length >= 1) { mkSel = { f, t, k: markKey(currentCard) }; mkShow('add'); }
-    else { mkSel = null; if (mkBar.classList.contains('open')) mkShow(null); }
+    if (f && t.length >= 1) { mkSel = { f, t, k: markKey(currentCard) }; mkShow('add'); return; }
+    // v3.5 条文のポップアップの中で選んだとき
+    if (t && LP && document.getElementById('law-pop').classList.contains('open')) {
+      const r = s.getRangeAt(0), body = document.getElementById('lp-body');
+      if (body.contains(r.startContainer) && body.contains(r.endContainer)) {
+        const pieces = [];
+        body.querySelectorAll('.lp-tx').forEach(tx => {
+          if (!r.intersectsNode(tx)) return;
+          const sub = document.createRange(); sub.selectNodeContents(tx);
+          if (r.compareBoundaryPoints(Range.START_TO_START, sub) > 0) sub.setStart(r.startContainer, r.startOffset);
+          if (r.compareBoundaryPoints(Range.END_TO_END, sub) < 0) sub.setEnd(r.endContainer, r.endOffset);
+          const p = sub.cloneContents().textContent.replace(/^\s+|\s+$/g, '');
+          if (p) pieces.push(p);
+        });
+        if (pieces.length) { mkSel = { f: 'l', t: pieces.join(''), pieces, k: lawMarkKey(LP.l.name, LP.k), law: true }; mkShow('add'); return; }
+      }
+    }
+    mkSel = null; if (mkBar.classList.contains('open')) mkShow(null);
   });
   function marksChanged(k, list) {
     state.marks = state.marks || {};
     state.marks[k] = { at: Date.now(), list };
-    saveState(); paintCardText();
+    saveState();
+    if (String(k).startsWith('law:')) rerenderLaw(); else paintCardText();
+    if (document.getElementById('modal-marks').classList.contains('open')) renderMarks();
   }
   // ボタンを押しても選択が消えないように
   mkBar.addEventListener('pointerdown', e => e.preventDefault());
   mkBar.addEventListener('mousedown', e => e.preventDefault());
   mkBar.querySelectorAll('.mk-c').forEach(b => b.onclick = () => {
-    if (!mkSel || mkSel.k !== markKey(currentCard)) { mkShow(null); return; }
+    if (!mkSel || (!mkSel.law && mkSel.k !== markKey(currentCard))) { mkShow(null); return; }
     const list = [...(((state.marks || {})[mkSel.k] || {}).list || [])];
-    if (!list.some(m => m.f === mkSel.f && m.t === mkSel.t)) list.push({ f: mkSel.f, t: mkSel.t, c: b.dataset.mk });
-    else list.forEach(m => { if (m.f === mkSel.f && m.t === mkSel.t) m.c = b.dataset.mk; });
+    (mkSel.pieces || [mkSel.t]).forEach(t => {          // 条文で行をまたいだときは、行ごとに分けて残す
+      if (!list.some(m => m.f === mkSel.f && m.t === t)) list.push({ f: mkSel.f, t, c: b.dataset.mk });
+      else list.forEach(m => { if (m.f === mkSel.f && m.t === t) m.c = b.dataset.mk; });
+    });
     const k = mkSel.k; mkSel = null;
     try { window.getSelection().removeAllRanges(); } catch (_) {}
     marksChanged(k, list); mkShow(null);
@@ -4917,6 +4963,14 @@
     document.querySelectorAll(`mark.mk[data-mi="${i}"]`).forEach(x => x.classList.add('sel'));
     mkShow('del'); mkDel = { k: markKey(currentCard), i };
   }, true);
+  document.getElementById('lp-body').addEventListener('click', e => {     // v3.5 条文の蛍光ペンをタップ → 消す
+    const m = e.target.closest('mark.mk'); if (!m || !LP) return;
+    if (String(window.getSelection() || '').trim()) return;
+    document.querySelectorAll('mark.mk.sel').forEach(x => x.classList.remove('sel'));
+    const i = Number(m.dataset.mi);
+    document.querySelectorAll(`#lp-body mark.mk[data-mi="${i}"]`).forEach(x => x.classList.add('sel'));
+    mkShow('del'); mkDel = { k: lawMarkKey(LP.l.name, LP.k), i };
+  });
   document.getElementById('mk-del').onclick = () => {
     if (!mkDel) return;
     const list = [...(((state.marks || {})[mkDel.k] || {}).list || [])];
@@ -4925,6 +4979,68 @@
   };
   document.getElementById('mk-x').onclick = () => { mkDel = null; mkSel = null; try { window.getSelection().removeAllRanges(); } catch (_) {} mkShow(null); };
 
+  // =================== v3.5 🖍 マーカーの見返し（問題・解説・条文に引いた蛍光ペンを一覧で） ===================
+  const MKS = { color: 'all', shuffle: false, seed: 0 };
+  function mkContext(texts, t) {
+    for (const S of texts) {
+      if (!S) continue;
+      const i = S.indexOf(t); if (i < 0) continue;
+      let a = i; while (a > 0 && S[a - 1] !== '。' && S[a - 1] !== '\n') a--;
+      let b = i + t.length; while (b < S.length && S[b - 1] !== '。' && S[b] !== '\n') b++;
+      while (b < S.length && (SB_CLOSE.includes(S[b]) || (S[b] === '。' && SB_CLOSE.includes(S[b - 1])))) b++;   // 「（〜。）。」は最後まで
+      if (i - a > 80) a = i - 80; if (b - (i + t.length) > 80) b = i + t.length + 80;
+      return { pre: S.slice(a, i), post: S.slice(i + t.length, b) };
+    }
+    return { pre: '', post: '' };
+  }
+  function marksEntries() {
+    const out = [];
+    Object.entries(state.marks || {}).forEach(([k, v]) => {
+      const list = (v && v.list) || []; if (!list.length) return;
+      let src = '', texts = { q: [], a: [], l: [] }, open = null, subj = '';
+      if (k.startsWith('law:')) {
+        const rest = k.slice(4), j = rest.indexOf(':'), name = rest.slice(0, j), art = rest.slice(j + 1);
+        const l = LAWS.get(name), A = l && l.arts[art];
+        src = `⚖️ ${name} ${A && A.ti ? A.ti : art.replace(/-/g, 'の') + '条'}`; subj = name;
+        if (A) texts.l = A.ps.flatMap(p => p.lines.map(x => x.t.replace(/^　/, '')));
+        open = { law: name, art };
+      } else if (k.startsWith('b:')) {
+        const [, b, ...pp] = k.split(':'), pid = pp.join(':');
+        const r = pmap().get(b + ':' + pid); if (!r) return;
+        src = `📖 ${r.bk.subject || r.bk.title} No.${r.p.no}${r.p.rate != null ? `（正答率${r.p.rate}%）` : ''}`; subj = r.bk.subject || r.bk.title;
+        texts.q = [r.p.stem, ...r.p.choices.map(c => c.text)];
+        texts.a = [...r.p.choices.map(c => c.expl), r.p.summary];
+        open = { book: b, pid };
+      } else if (k.startsWith('c:')) {
+        const c = state.cards.find(x => 'c:' + x.id === k); if (!c) return;
+        src = '📝 自分のカード'; subj = 'その他'; texts.q = [c.q]; texts.a = [c.a];
+      } else return;
+      list.forEach((m, i) => out.push({ k, i, at: v.at || 0, src, subj, open, m, ctx: mkContext(texts[m.f] || [], m.t), part: m.f === 'q' ? '問題' : m.f === 'a' ? '解説' : '条文' }));
+    });
+    return out;
+  }
+  function renderMarks() {
+    const el = document.getElementById('mks-body');
+    let all = marksEntries();
+    const n = all.length;
+    if (MKS.color !== 'all') all = all.filter(e => (e.m.c || 'y') === MKS.color);
+    if (MKS.shuffle) { let x = MKS.seed || 1; const r = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648; all = all.map(e => [r(), e]).sort((a, b) => a[0] - b[0]).map(e => e[1]); }
+    else all.sort((a, b) => b.at - a.at || a.k.localeCompare(b.k) || a.i - b.i);
+    // 同じ問題・同じ条のマーカーはまとめる（シャッフルのときは1つずつ）
+    const groups = [];
+    all.forEach(e => { const g = !MKS.shuffle && groups.length && groups[groups.length - 1].k === e.k ? groups[groups.length - 1] : null; if (g) g.items.push(e); else groups.push({ k: e.k, src: e.src, open: e.open, items: [e] }); });
+    document.getElementById('mks-title').textContent = `🖍 マーカーの見返し（${n}か所）`;
+    const chip = (v, label) => `<button class="pg-tab ${MKS.color === v ? 'on' : ''}" data-mc="${v}">${label}</button>`;
+    el.innerHTML = `<div class="mks-bar">${chip('all', '全部')}${chip('y', '🟨')}${chip('g', '🟩')}${chip('b', '🟦')}${chip('p', '🩷')}
+        <button class="pg-tab ${MKS.shuffle ? 'on' : ''}" id="mks-shuf">🔀 シャッフル</button></div>
+      ${groups.length ? groups.map(g => `<div class="mks-item"><div class="mks-src"><span>${esc(g.src)}</span>${g.open && g.open.law ? `<button class="pg-tab" data-law="${esc(g.open.law)}" data-art="${esc(g.open.art)}">条文を開く</button>` : g.open && g.open.book ? `<button class="pg-tab" data-bk="${esc(g.open.book)}" data-pid="${esc(g.open.pid)}">問題を開く</button>` : ''}</div>
+        ${g.items.map(e => `<div class="mks-tx"><small style="color:var(--muted)">${e.part}</small>　${esc(e.ctx.pre)}<mark class="mk ${MK_CLASS[e.m.c] || 'mk-y'}">${esc(e.m.t)}</mark>${esc(e.ctx.post)}</div>`).join('')}</div>`).join('')
+        : `<p style="color:var(--muted);margin-top:10px;">${n ? 'この色のマーカーはありません' : 'まだマーカーがありません。問題文・解説・条文の文字を選ぶと、蛍光ペンを引けます'}</p>`}`;
+    el.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { MKS.color = b.dataset.mc; renderMarks(); });
+    document.getElementById('mks-shuf').onclick = () => { MKS.shuffle = !MKS.shuffle; MKS.seed = Date.now() % 2147483647; renderMarks(); };
+    el.querySelectorAll('[data-law]').forEach(b => b.onclick = () => openLaw(b.dataset.law, b.dataset.art, 0));
+    el.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { document.getElementById('modal-marks').classList.remove('open'); openReview(b.dataset.bk, b.dataset.pid); });
+  }
   document.getElementById('btn-sync-login').onclick = () => Sync.login();
   document.getElementById('btn-sync-now').onclick = () => Sync.tap();
   document.getElementById('btn-sync-out').onclick = () => Sync.logout();
@@ -4967,6 +5083,11 @@
     ab.style.cssText = 'width:28px;height:22px;font-size:11px;font-weight:800;margin-left:4px;';
     ab.onclick = () => { const p = document.getElementById('disp-pop'); p.classList.toggle('open'); renderDispPop(); };
     eb.before(ab);
+    const mb = document.createElement('button');      // v3.5 🖍 マーカーの見返し
+    mb.className = 'icon-btn'; mb.id = 'btn-marks'; mb.textContent = '🖍'; mb.title = 'マーカーを引いたところを見返す';
+    mb.style.cssText = 'width:24px;height:22px;font-size:11px;margin-left:4px;';
+    mb.onclick = () => { renderMarks(); document.getElementById('modal-marks').classList.add('open'); };
+    ab.before(mb);
   })();
   applyDisp();
   loadPageIndex();
